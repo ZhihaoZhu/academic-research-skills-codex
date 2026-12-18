@@ -4,6 +4,12 @@ All notable changes to the Codex package are documented here.
 
 ## Unreleased
 
+## [3.24.7+codex.1] - 2026-12-30
+
+- Rebase the local library and routing changes onto ARS-Codex d6cf0d8.
+  Include the v3.24.7 citation and import rules in the workflow guide.
+
+
 - The READMEs now give the name that loads the skill: `$ars-codex:academic-research-suite`
   after a plugin install and `$academic-research-suite` after a direct skill
   install, with no colon after it. The router and the runtime README no longer
@@ -59,6 +65,19 @@ All notable changes to the Codex package are documented here.
   Windows execution were not tested. We have not run the new
   evaluation of whether revisions shorten text without dropping needed
   evidence or reporting problems that are not there.
+
+## [3.24.6+codex.1] - 2026-12-18
+
+- Independent noncommercial fork of Cheng-I Wu's ARS-Codex 3.24.6.
+- Search curated local paper libraries alongside external discovery. Preserve
+  valid records even when individual entries are malformed and parse YAML titles
+  correctly.
+- Bound metadata batches by record count and payload bytes. Reconcile metadata
+  and source-review receipts against frozen assignments, with visible unresolved IDs.
+- Route explicit research, fact-check, Socratic and experiment requests directly.
+- Move mode-specific contracts and resource catalogs out of the root skill.
+- Verify package parity and eight static gates plus 304 offline tests.
+  Seven unrelated tests require jsonschema and were not run successfully.
 
 ## [3.24.6] - 2026-12-13
 

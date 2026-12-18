@@ -27,7 +27,7 @@ def test_suggested_reference_lookup_needs_an_explicit_request():
 
 
 def test_reviewer_claim_check_requires_an_isolated_worker():
-    section = _router().split("### ARS v3.24.0 Review-Letter Attachments", 1)[1]
+    section = (SUITE / "codex/workflow-contracts.md").read_text(encoding="utf-8").split("### ARS v3.24.0 Review-Letter Attachments", 1)[1]
     section = section.split("\n### ", 1)[0]
     assert "`ARS_PANEL_CLAIM_CHECK=0`" in section
     assert "no tools, browsing, file access, or inherited conversation" in section
