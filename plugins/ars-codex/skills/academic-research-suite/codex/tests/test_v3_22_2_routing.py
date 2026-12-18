@@ -179,7 +179,7 @@ def test_cli_serializes_clarification_without_dispatch():
 
 
 def test_caller_contracts_preserve_loading_and_advisory_boundaries():
-    skill = (SUITE_ROOT / "SKILL.md").read_text()
+    skill = (SUITE_ROOT / "SKILL.md").read_text() + (SUITE_ROOT / "codex/workflow-contracts.md").read_text()
     for phrase in (
         "never the paper project's working directory",
         "required supporting file cannot be loaded",

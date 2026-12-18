@@ -343,6 +343,23 @@ def infer_natural_route(request: str) -> tuple[str, str, str]:
         return "academic-paper", "revision", "natural_revision_request"
     if "초록 작성" in lowered:
         return "academic-paper", "abstract-only", "natural_abstract_request"
+    # Explicit research and experiment requests that need no routing clarification.
+    for pattern, mode in (
+        (r"\b(?:plan|design)\b.{0,30}\b(?:experiment|study protocol|human study)\b", "study-protocol"),
+        (r"\b(?:run|execute|rerun)\b.{0,30}\b(?:experiment|training script|benchmark)\b", "code-experiment"),
+        (r"\b(?:interpret|validate|check)\b.{0,35}\b(?:experimental results|regression results|statistics)\b", "statistical-interpretation"),
+        (r"\b(?:reproduce|verify reproducibility)\b.{0,30}\b(?:experiment|results|study)\b", "reproducibility"),
+    ):
+        if re.search(pattern, lowered):
+            return "experiment-agent", mode, "natural_experiment_request"
+    for pattern, mode in (
+        (r"\b(?:find|search for|locate)\b.{0,30}\b(?:papers|studies|literature)\b", "lit-review"),
+        (r"\b(?:fact[- ]check|verify this claim)\b", "fact-check"),
+        (r"\b(?:refine|clarify|narrow)\b.{0,30}\bresearch question\b|\bguide my research\b", "socratic"),
+        (r"\bdeep research\b|^research\s+(?:the|on|how|whether)\b", "full"),
+    ):
+        if re.search(pattern, lowered):
+            return "deep-research", mode, "natural_explicit_research_request"
     if is_vague_paper_topic(request):
         return "deep-research", "socratic", "paper_topic_scoping_override"
     return "academic-paper", "plan", "default_academic_planning"
@@ -1055,7 +1072,11 @@ def plan_request(
                 )
     gates = [gate for gate in manifest["quality_gates"] if gate["kind"] in {"routing", "agent-team", "integrity", "material-passport"}]
 
-    required_reads = [workflow_config["workflow_path"]]
+    required_reads = [workflow_config["workflow_path"], "codex/workflow-contracts.md"]
+    if workflow == "academic-pipeline":
+        required_reads.append("codex/resource-index.md")
+    if (workflow == "deep-research" and mode in {"full", "lit-review", "systematic-review", "three-way-scan"}) or (workflow == "academic-paper" and mode == "lit-review"):
+        required_reads.append("codex/local-literature-search.md")
     if recipe:
         required_reads.insert(0, recipe)
     if direct_agent:
@@ -1098,6 +1119,12 @@ def plan_request(
         "command_recipe": recipe,
         "workflow": workflow,
         "mode": mode,
+        "workflow_mode": ({
+            "study-protocol": "plan",
+            "code-experiment": "run",
+            "statistical-interpretation": "validate",
+            "reproducibility": "validate",
+        }.get(mode, mode) if workflow == "experiment-agent" else mode),
         "workflow_path": workflow_config["workflow_path"],
         "route_reason": route_reason,
         "model_hint": model_hint,

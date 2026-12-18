@@ -3,7 +3,7 @@
 # become the creators of each new Zenodo version.
 # See https://citation-file-format.github.io/ for the schema.
 cff-version: 1.2.0
-title: "ARS-Codex: Academic Research Skills for Codex"
+title: "ARS-Codex: Academic Research Skills for Codex (Zhihao Zhu fork)"
 message: >-
   If you use this software in your research, please cite it
   using the metadata from this file.
@@ -12,8 +12,10 @@ authors:
   - family-names: Wu
     given-names: Cheng-I
     orcid: https://orcid.org/0009-0008-9523-0103
-repository-code: https://github.com/Imbad0202/academic-research-skills-codex
-url: https://github.com/Imbad0202/academic-research-skills-codex
+  - family-names: Zhu
+    given-names: Zhihao
+repository-code: https://github.com/ZhihaoZhu/academic-research-skills-codex
+url: https://github.com/ZhihaoZhu/academic-research-skills-codex
 abstract: >-
   ARS-Codex is the Codex-native sibling of Academic Research Skills
   (ARS) for Claude Code. It packages the ARS workflows as one Codex
@@ -30,7 +32,5 @@ keywords:
   - peer-review
   - scholarly-writing
 license: CC-BY-NC-4.0
-version: 3.24.6
-date-released: 2026-12-13
-# Zenodo concept DOI: it covers all versions and resolves to the latest one.
-doi: 10.5281/zenodo.20784820
+version: 3.24.6+codex.1
+date-released: 2026-12-18

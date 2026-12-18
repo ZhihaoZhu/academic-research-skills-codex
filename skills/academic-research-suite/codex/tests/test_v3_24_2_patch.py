@@ -12,7 +12,7 @@ ARS = SUITE / "ars"
 
 
 def _section() -> str:
-    router = (SUITE / "SKILL.md").read_text(encoding="utf-8")
+    router = (SUITE / "codex/workflow-contracts.md").read_text(encoding="utf-8")
     section = router.split("### ARS v3.24.2 Experiment Locks and Methods Text", 1)[1]
     return section.split("\n### ", 1)[0]
 

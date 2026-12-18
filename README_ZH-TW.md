@@ -1,8 +1,9 @@
 # ARS-Codex
 
-[![Version](https://img.shields.io/badge/version-v3.24.6-blue)](VERSION)
+本倉庫是 Zhihao Zhu 對 [Cheng-I Wu 的 ARS-Codex](https://github.com/Imbad0202/academic-research-skills-codex) 的非商業分支，基於 3.24.6，保留原始署名與 CC BY-NC 4.0 授權。改進內容見 [英文說明](README.md#about-this-fork)。
+
+[![Version](https://img.shields.io/badge/version-v3.24.6%2Bcodex.1-blue)](VERSION)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/license-CC%20BY--NC%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc/4.0/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20784820-blue)](https://doi.org/10.5281/zenodo.20784820)
 [![Sponsor](https://img.shields.io/badge/sponsor-Buy%20Me%20a%20Coffee-orange?logo=buy-me-a-coffee)](https://buymeacoffee.com/crucify020v)
 
 ARS-Codex 是
@@ -45,7 +46,7 @@ skills/academic-research-suite/
 
 ## 版本控制
 
-此 ARS-Codex 套件版本為 `3.24.6`。倉庫根目錄的 `VERSION` 檔案、
+此 ARS-Codex 套件版本為 `3.24.6+codex.1`。倉庫根目錄的 `VERSION` 檔案、
 `skills/academic-research-suite/SKILL.md` 的 metadata 版本，
 以及 `skills/academic-research-suite/manifest.json` 的 `adapter_version`
 均記錄完整套件版號。自 `3.22.0` 起，基礎版號跟隨上游，Codex 專屬修補版加上 `+codex.N`。舊有 `0.1.x` 紀錄保留原版號。
@@ -85,7 +86,7 @@ Codex session 選用 `gpt-6.3-astra` 與 `xhigh` reasoning。安裝 skill 不會
 透過 Codex CLI 加入 GitHub marketplace 並安裝 ARS-Codex：
 
 ```bash
-codex plugin marketplace add Imbad0202/academic-research-skills-codex --ref main
+codex plugin marketplace add ZhihaoZhu/academic-research-skills-codex --ref main
 codex plugin add ars-codex@ars-codex
 ```
 
@@ -112,7 +113,7 @@ plugin 檔案。此指引是
 **ARS-Codex**：
 
 ```text
-Marketplace source: https://github.com/Imbad0202/academic-research-skills-codex.git
+Marketplace source: https://github.com/ZhihaoZhu/academic-research-skills-codex.git
 Branch/ref: main
 Plugin: ars-codex
 ```
@@ -132,7 +133,7 @@ GitHub 存取都能一致運作：
 
 ```bash
 python "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo Imbad0202/academic-research-skills-codex \
+  --repo ZhihaoZhu/academic-research-skills-codex \
   --ref main \
   --path skills/academic-research-suite \
   --method git
@@ -143,7 +144,7 @@ python "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-g
 ```bash
 rm -rf "$HOME/.codex/skills/academic-research-suite"
 python "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo Imbad0202/academic-research-skills-codex \
+  --repo ZhihaoZhu/academic-research-skills-codex \
   --ref main \
   --path skills/academic-research-suite \
   --method git

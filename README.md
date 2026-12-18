@@ -1,8 +1,7 @@
 # ARS-Codex
 
-[![Version](https://img.shields.io/badge/version-v3.24.6-blue)](VERSION)
+[![Version](https://img.shields.io/badge/version-v3.24.6%2Bcodex.1-blue)](VERSION)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/license-CC%20BY--NC%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc/4.0/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20784820-blue)](https://doi.org/10.5281/zenodo.20784820)
 [![Sponsor](https://img.shields.io/badge/sponsor-Buy%20Me%20a%20Coffee-orange?logo=buy-me-a-coffee)](https://buymeacoffee.com/crucify020v)
 
 **Languages:** [English](README.md) · [简体中文](README_ZH-CN.md) · [繁體中文](README_ZH-TW.md) · [日本語](README_JA.md)
@@ -42,6 +41,20 @@ The original Claude Code ARS checkout is not modified. Upstream content is copie
 from verified upstream release commits and adapted through the Codex router in
 `skills/academic-research-suite/SKILL.md`.
 
+## About this fork
+
+This is Zhihao Zhu's independent, noncommercial fork of
+[ARS-Codex by Cheng-I Wu](https://github.com/Imbad0202/academic-research-skills-codex),
+based on upstream release 3.24.6. Original copyright, attribution, Git history,
+and the CC BY-NC 4.0 license are retained. The upstream project has its own
+[citation and DOI](https://doi.org/10.5281/zenodo.20784820).
+
+This build improves local curated-library discovery, YAML and metadata handling,
+bounded worker batches, snapshot-based reconciliation, research and experiment
+routing, and progressive loading of workflow contracts. Its static package
+checks and 304 offline tests passed; seven unrelated tests require jsonschema.
+See [the changelog](CHANGELOG.md) for the release details.
+
 ## Relationship to Claude Code ARS
 
 This repository is ARS-Codex. For the original Claude Code ARS distribution, use
@@ -53,7 +66,7 @@ Use this repo when you want the Codex-native single-suite skill.
 
 ## Versioning
 
-This ARS-Codex package is version `3.24.6`. The repo-root `VERSION` file,
+This ARS-Codex package is version `3.24.6+codex.1`. The repo-root `VERSION` file,
 `skills/academic-research-suite/SKILL.md` metadata version, and
 `skills/academic-research-suite/manifest.json` `adapter_version` track the
 full Codex package version. Since `3.22.0`, the base version follows the vendored
@@ -104,7 +117,7 @@ and [system-card alignment audit](skills/academic-research-suite/codex/audits/20
 Add the GitHub marketplace and install ARS-Codex with Codex CLI:
 
 ```bash
-codex plugin marketplace add Imbad0202/academic-research-skills-codex --ref main
+codex plugin marketplace add ZhihaoZhu/academic-research-skills-codex --ref main
 codex plugin add ars-codex@ars-codex
 ```
 
@@ -133,7 +146,7 @@ In Codex Desktop, you can alternatively add the repository from **Plugins** and
 then install **ARS-Codex**:
 
 ```text
-Marketplace source: https://github.com/Imbad0202/academic-research-skills-codex.git
+Marketplace source: https://github.com/ZhihaoZhu/academic-research-skills-codex.git
 Branch/ref: main
 Plugin: ars-codex
 ```
@@ -155,7 +168,7 @@ credentialed GitHub access both work consistently:
 
 ```bash
 python3 "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo Imbad0202/academic-research-skills-codex \
+  --repo ZhihaoZhu/academic-research-skills-codex \
   --ref main \
   --path skills/academic-research-suite \
   --method git
@@ -170,7 +183,7 @@ To update an existing install:
 ```bash
 rm -rf "$HOME/.codex/skills/academic-research-suite"
 python3 "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo Imbad0202/academic-research-skills-codex \
+  --repo ZhihaoZhu/academic-research-skills-codex \
   --ref main \
   --path skills/academic-research-suite \
   --method git
@@ -544,6 +557,25 @@ files cross-reference `shared/`, `scripts/`, `examples/`, and other workflow
 directories.
 
 ## Update Policy
+
+### Local curated library overlay
+
+Literature discovery now treats the local curated paper library as a required
+first-class channel alongside external database, citation-chain, and semantic
+search. See [the local literature protocol](skills/academic-research-suite/codex/local-literature-search.md).
+Point `ARS_LOCAL_LIBRARY_ROOT` at the library root (the directory containing
+`Papers_metadata`, `Papers_tag_task`, or `Paper_summary`), or give its path in
+the research request. Without configuration ARS checks the current project and
+its immediate parent and reports when the library is unavailable.
+
+The read-only `codex/scripts/local_library.py` adapter snapshots rich metadata
+and summary notes into exhaustive candidate batches. Large reviews use bounded
+native workers for metadata assessment and original-source review, with
+per-paper reconciliation and visible pending/failed coverage. Existing title,
+tag, and category embedding search supplements this scan; it does not impose a
+top-k coverage cutoff. Missing author/year metadata does not discard candidates
+or become fabricated bibliography data. Local acquisition does not certify
+claim support. This is a Codex-specific overlay; preserve it when syncing upstream.
 
 Updates sync selected upstream ARS content into `skills/academic-research-suite/ars/`.
 Do not mirror the Claude Code repo blindly; exclude Claude/plugin loader files

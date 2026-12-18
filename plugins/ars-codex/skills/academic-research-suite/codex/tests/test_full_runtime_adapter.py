@@ -843,3 +843,17 @@ def test_model_tiering_lint_accepts_separately_vendored_experiment_agents() -> N
         text=True,
     )
     assert "43 agents classified" in result.stdout
+
+
+@pytest.mark.parametrize("task_request,workflow,mode", [
+    ("Find papers on retrieval", "deep-research", "lit-review"),
+    ("Deep research on retrieval", "deep-research", "full"),
+    ("Fact-check this claim", "deep-research", "fact-check"),
+    ("Refine my research question", "deep-research", "socratic"),
+    ("Plan an experiment to compare retrieval methods", "experiment-agent", "study-protocol"),
+    ("Design a human study protocol", "experiment-agent", "study-protocol"),
+    ("Help me interpret these experimental results", "experiment-agent", "statistical-interpretation"),
+])
+def test_explicit_research_and_experiment_routes(task_request, workflow, mode):
+    plan = _load_planner().plan_request(task_request, env={})
+    assert (plan["workflow"], plan["mode"]) == (workflow, mode)

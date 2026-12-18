@@ -1,8 +1,9 @@
 # ARS-Codex
 
-[![Version](https://img.shields.io/badge/version-v3.24.6-blue)](VERSION)
+本仓库是 Zhihao Zhu 对 [Cheng-I Wu 的 ARS-Codex](https://github.com/Imbad0202/academic-research-skills-codex) 的非商业分支，基于 3.24.6，保留原始署名和 CC BY-NC 4.0 许可证。改进内容见 [英文说明](README.md#about-this-fork)。
+
+[![Version](https://img.shields.io/badge/version-v3.24.6%2Bcodex.1-blue)](VERSION)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/license-CC%20BY--NC%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc/4.0/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20784820-blue)](https://doi.org/10.5281/zenodo.20784820)
 [![Sponsor](https://img.shields.io/badge/sponsor-Buy%20Me%20a%20Coffee-orange?logo=buy-me-a-coffee)](https://buymeacoffee.com/crucify020v)
 
 ARS-Codex 是
@@ -48,7 +49,7 @@ skills/academic-research-suite/
 
 ## 版本管理
 
-本 ARS-Codex 打包版本为 `3.24.6`。repo 根目录的 `VERSION` 文件、`skills/academic-research-suite/SKILL.md` 中的元数据版本，以及 `skills/academic-research-suite/manifest.json` 中的 `adapter_version` 均记录完整包版本号。自 `3.22.0` 起，基础版本号跟随上游，Codex 专属修订版加上 `+codex.N`。原有 `0.1.x` 记录保留原版本号。上游版本、tag 和完整 commit 记录在 `manifest.source_repositories[]` 中。
+本 ARS-Codex 打包版本为 `3.24.6+codex.1`。repo 根目录的 `VERSION` 文件、`skills/academic-research-suite/SKILL.md` 中的元数据版本，以及 `skills/academic-research-suite/manifest.json` 中的 `adapter_version` 均记录完整包版本号。自 `3.22.0` 起，基础版本号跟随上游，Codex 专属修订版加上 `+codex.N`。原有 `0.1.x` 记录保留原版本号。上游版本、tag 和完整 commit 记录在 `manifest.source_repositories[]` 中。
 
 打包层面的变更汇总在 [`CHANGELOG.md`](CHANGELOG.md) 中。
 
@@ -84,7 +85,7 @@ Codex session 选择 `gpt-6.3-astra` 和 `xhigh` reasoning。安装 skill 不会
 通过 Codex CLI 添加 GitHub marketplace 并安装 ARS-Codex：
 
 ```bash
-codex plugin marketplace add Imbad0202/academic-research-skills-codex --ref main
+codex plugin marketplace add ZhihaoZhu/academic-research-skills-codex --ref main
 codex plugin add ars-codex@ars-codex
 ```
 
@@ -111,7 +112,7 @@ plugin 文件。此指南是
 **ARS-Codex**：
 
 ```text
-Marketplace source: https://github.com/Imbad0202/academic-research-skills-codex.git
+Marketplace source: https://github.com/ZhihaoZhu/academic-research-skills-codex.git
 Branch/ref: main
 Plugin: ars-codex
 ```
@@ -130,7 +131,7 @@ Codex Desktop plugin 缓存也能正确注册 bundled skill。
 
 ```bash
 python3 "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo Imbad0202/academic-research-skills-codex \
+  --repo ZhihaoZhu/academic-research-skills-codex \
   --ref main \
   --path skills/academic-research-suite \
   --method git
@@ -145,7 +146,7 @@ python3 "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-
 ```bash
 rm -rf "$HOME/.codex/skills/academic-research-suite"
 python3 "$HOME/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo Imbad0202/academic-research-skills-codex \
+  --repo ZhihaoZhu/academic-research-skills-codex \
   --ref main \
   --path skills/academic-research-suite \
   --method git
