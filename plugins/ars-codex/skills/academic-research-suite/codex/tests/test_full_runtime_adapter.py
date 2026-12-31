@@ -406,6 +406,17 @@ def test_v318_cache_controls_are_surfaced_without_changing_gate_semantics() -> N
     assert malformed["profile"]["cache_stale_advisory_days"] == 30
 
 
+@pytest.mark.parametrize("mode", ["delegated", "interactive"])
+def test_checkpoint_mode_does_not_request_a_stop_or_erase_one(mode):
+    planner = _load_planner()
+    request = f"ars-full Run my paper pipeline.\ncheckpoint_mode={mode}"
+    plan = planner.plan_request(request, env={})
+    assert plan["stop_at_checkpoint"] is None
+    assert (SUITE_ROOT / plan["checkpoint_policy"]).is_file()
+    stopped = planner.plan_request(request + "\nStop after intake.", env={})
+    assert stopped["stop_at_checkpoint"] == "stage_0_intake"
+
+
 def test_ars_full_starts_pipeline_and_stops_at_dashboard_checkpoint() -> None:
     planner = _load_planner()
     plan = planner.plan_request(

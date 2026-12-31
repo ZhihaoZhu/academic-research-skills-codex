@@ -65,7 +65,7 @@ Use this repo when you want the Codex-native single-suite skill.
 
 ## Versioning
 
-This ARS-Codex package is version `3.24.7+codex.1`. The repo-root `VERSION` file,
+This ARS-Codex package is version `3.24.7+codex.2`. The repo-root `VERSION` file,
 `skills/academic-research-suite/SKILL.md` metadata version, and
 `skills/academic-research-suite/manifest.json` `adapter_version` track the
 full Codex package version. Since `3.22.0`, the base version follows the vendored
@@ -288,6 +288,26 @@ ars-plan my paper on AI governance in universities.
 | `/ars-unmark-read` | `ars-unmark-read` | Rescind a prior human-read signal |
 | `/ars-cache-invalidate` | `ars-cache-invalidate` | Invalidate cached verification entries for one citation key |
 | `/ars-full` | `ars-full` | `academic-pipeline` full workflow |
+
+### Delegated pipeline checkpoints
+
+Interactive checkpoints remain the default. For one pipeline run, put
+`checkpoint_mode=delegated` on its own line in a direct request.
+
+```text
+ars-full Continue my paper through final integrity verification.
+checkpoint_mode=delegated
+Keep the research question and evidence fixed. Revise within the existing scope.
+Skip reviewer card confirmation for this run. Stop before final formatting.
+```
+
+Codex follows the [delegated checkpoint policy](skills/academic-research-suite/codex/delegated-checkpoints.md)
+and records its decisions. It can advance on passing integrity checks and
+follow in-scope review roadmaps. The card skip is a separate, optional choice.
+Supply the experiment declaration and any author decisions before leaving.
+Failures that require your intervention, unresolved choices, and requested
+stops hold the run. Use `checkpoint_mode=interactive` to revoke delegation.
+This mode does not schedule tasks, keep a computer awake, or authorize spending.
 
 ### Working Pattern
 

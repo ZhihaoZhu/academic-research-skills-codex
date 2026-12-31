@@ -2,6 +2,11 @@
 
 Read the relevant sections for the settled workflow. Paths are relative to the suite root.
 
+For an explicitly delegated pipeline run, apply
+[delegated checkpoints](delegated-checkpoints.md) at stage boundaries.
+Record the exact delegation and label each use separately from human answers.
+All in-stage evidence, consent and author-decision requirements below still apply.
+
 ### ARS v3.24.7 Updates
 
 - **Citation matching:** follow the style-specific keys in

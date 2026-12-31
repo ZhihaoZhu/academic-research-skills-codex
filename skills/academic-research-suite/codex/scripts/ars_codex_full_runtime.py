@@ -476,7 +476,10 @@ def clarification_plan(manifest, profile, request, reason, direct_mode):
 def detect_checkpoint(request: str, workflow: str) -> str | None:
     if workflow != "academic-pipeline":
         return None
-    lowered = request.lower()
+    # The mode directive is not a stop request. Only the calling session
+    # can verify delegation against the live user turn and run ledger.
+    lowered = "\n".join(line for line in request.lower().splitlines()
+                        if line.strip() not in {"checkpoint_mode=delegated", "checkpoint_mode=interactive"})
     if "stop after" not in lowered and "checkpoint" not in lowered:
         return None
     if "dashboard" in lowered:
@@ -1137,6 +1140,8 @@ def plan_request(
         "model_hint": model_hint,
         "model_plan": model_plan,
         "stop_at_checkpoint": checkpoint,
+        **({"checkpoint_policy": "codex/delegated-checkpoints.md"}
+           if workflow == "academic-pipeline" else {}),
         "agent_template": None if direct_agent else workflow_config.get("agent_template"),
         "agent_team_plan": agent_plan,
         "screening_contract": screening_contract,

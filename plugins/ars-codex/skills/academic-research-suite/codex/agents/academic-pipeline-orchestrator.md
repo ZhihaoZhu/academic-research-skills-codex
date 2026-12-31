@@ -33,7 +33,14 @@ Optional gate roles:
 
 ## Checkpoint Contract
 
-- Stage 3 also stops inside the stage, after the reviewer's Phase 0: show the
+Interactive by default. For an explicit `checkpoint_mode=delegated` run,
+apply [the Codex checkpoint policy](../delegated-checkpoints.md) before each
+transition. Only the calling session checks the user's grant and records
+delegated decisions. Keep the Phase 0 pause unless the author separately
+requested the card skip for this run under the reviewer contract.
+
+- Unless the author explicitly skipped the card pause, Stage 3 also stops
+  inside the stage, after the reviewer's Phase 0. Show the
   Coverage and Stakeholder Coverage sections and the Reviewer Configuration Cards
   with location anchors and `[unverified]` marks, end the turn, and start no reviewer seat until
   the user accepts the whole set in their own turn.

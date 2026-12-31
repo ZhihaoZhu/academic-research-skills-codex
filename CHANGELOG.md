@@ -4,6 +4,12 @@ All notable changes to the Codex package are documented here.
 
 ## Unreleased
 
+## [3.24.7+codex.2] - 2026-12-30
+
+- Add opt-in, run-scoped delegated checkpoints for the Codex academic pipeline.
+  Record Codex decisions separately from human answers. Preserve interactive
+  defaults, integrity checks, explicit stops and author-only decisions.
+
 ## [3.24.7+codex.1] - 2026-12-30
 
 - Rebase the local library and routing changes onto ARS-Codex d6cf0d8.
