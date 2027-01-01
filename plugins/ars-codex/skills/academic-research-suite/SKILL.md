@@ -54,13 +54,16 @@ all earlier local retrieval instructions. Use it by default within the user's
 scope and budget, even without a Material Passport. Keep the selected workflow,
 external discovery requirements and source verification checks in place.
 
-Use the original question for BM25 and SPECTER3-large. Within each method,
-weight title + abstract at 70%, tags at 20% and category at 10%. Load the local query
-encoder from `pipeline_artifacts/specter3-large/model/` under the vault root
-in read-only, offline mode. Reuse one query embedding for all three cosine
-comparisons. Fuse the resulting ranks
-with 20% BM25 and 80% SPECTER3-large. Shortlist 100 unique paths (200 for broader
-exploration). For local reranking, default to GPT-6.3 Astra (`gpt-6.3-astra`)
+Generate exactly two queries from the research idea. Write a compact overview
+and combine 2–4 core keywords or phrases into one query. Run each through both
+BM25 and SPECTER3-large. Within each method, weight title + abstract at 70%,
+tags at 20% and category at 10%. Load the encoder offline and read-only from
+`pipeline_artifacts/specter3-large/model/` under the vault root. Encode each
+query once and reuse its vector for all three fields. For each query, fuse
+BM25 (20%) and SPECTER3-large (80%) ranks with RRF (k=60), taking up to 100
+unique paths. Merge by exact filepath with weighted RRF (k=20, 75% overview,
+25% keywords) and keep the top 100. Use the original full idea for reranking.
+For local reranking, default to GPT-6.3 Astra (`gpt-6.3-astra`)
 with medium reasoning effort and 5 papers per batch.
 Validate paths before reading summaries under `Paper_summary/`.
 Use the abstract-only fallback for unsafe or unavailable notes. Return up to

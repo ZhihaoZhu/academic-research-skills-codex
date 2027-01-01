@@ -600,9 +600,12 @@ alongside external literature discovery. The vault defaults to
 `~/Documents/Obsidian Vault Local`. Supply a vault path in the request or set
 `ARS_LOCAL_LIBRARY_ROOT` to the directory containing `paper_index.json`.
 
-ARS combines BM25 (20%) and SPECTER3-large (80%) by reciprocal rank fusion,
-then reranks 100 unique candidates (200 for broader exploration) using their
-Markdown summaries. The reading list contains up to 30 papers. The skill
+ARS searches twice, once with a compact overview and once with 2–4 core
+keywords combined. Each search fuses BM25 (20%) and SPECTER3-large (80%)
+by reciprocal rank fusion (k=60) and keeps up to 100 unique paths. A second
+fusion (k=20) weights the overview at 75% and keywords at 25%. ARS reranks
+the top 100 unique candidates against the full idea using Markdown summaries.
+The reading list contains up to 30 papers. The skill
 assumes ready-to-use indexes and paper vectors. Source verification remains
 a separate step.
 

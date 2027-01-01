@@ -11,8 +11,13 @@ All notable changes to the Codex package are documented here.
   abstract together (70%), tags (20%) and category (10%) separately.
   Combine the resulting rankings with weighted reciprocal rank fusion,
   keeping the provisional 20% BM25 and 80% SPECTER3-large split.
-- Encode the original question once and reuse its vector for all three
-  cosine comparisons. The read-only example uses `paths.json` to look up
+- Generate a compact overview and a single query of 2–4 core terms. Run
+  each through BM25 and SPECTER3-large. Merge their top 100 lists by exact filepath
+  using 75/25 weighted reciprocal rank fusion (k=20). Keep the top 100
+  and rerank using the full idea. Add a read-only local retrieval script
+  with independent per-query and final limits.
+- Encode each query once and reuse its vector for all three cosine comparisons.
+  The read-only example uses `paths.json` to look up
   each field's row independently in `paper.npy`, `tags.npy` and `category.npy`.
   Report gaps in coverage without modifying the index or cached vectors.
 - Load the query encoder offline from `pipeline_artifacts/specter3-large/model/`

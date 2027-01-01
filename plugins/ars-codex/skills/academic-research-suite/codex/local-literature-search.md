@@ -1,41 +1,43 @@
 # Finding related papers in the local index
 
-`paper_index.json` is the sole source of truth for paper metadata. Use the original query for both searches. Retrieve candidates from indexed abstracts, titles, tags, and categories. Only after retrieval, read the detailed Markdown summaries in `Paper_summary/` for reranking by a large language model (LLM). The collection has no local PDFs.
+`paper_index.json` is the sole source of truth for paper metadata. Generate exactly two queries from the full research idea. Retrieve candidates from indexed abstracts, titles, tags, and categories. Only after retrieval, read the detailed Markdown summaries in `Paper_summary/` for reranking by a large language model (LLM). The collection has no local PDFs.
 
 Use the vault specified in the request, then `ARS_LOCAL_LIBRARY_ROOT`, defaulting to `~/Documents/Obsidian Vault Local`. This protocol follows the vault’s `Local Paper Retrieval.md`. Treat the index, summaries and paper vectors as ready and read-only. Do not build indexes, refresh caches, modify records or manage background jobs. Apply uniqueness only to the in-memory ranked lists. If retrieval is unavailable, report the limitation and do not silently substitute a legacy search.
 
 ## Pipeline orchestration
 
 ```text
-                Research topic / proposed idea
-                             │
-                             ▼
-                     research query
-                ┌────────────┴────────────┐
-                ▼                         ▼
-           BM25 (20%)           SPECTER3-large (80%)
-       Title + abstract 70%      Title + abstract 70%
-             Tags 20%                  Tags 20%
-           Category 10%              Category 10%
-                └────────────┬────────────┘
-                             ▼
-               Weighted reciprocal rank fusion (RRF)
-                             │
-                             ▼
-                  One score per filepath
-                             │
-                   Top 100–200 unique papers
-                             │
-                 Read summary at filepath
-                             ▼
-             GPT-6.3 Astra · medium reasoning
-                      5 papers per batch
-              • Original query and research context
-              • Title, abstract, tags, category
-              • Detailed Markdown summary
-                             │
-                             ▼
-                   Up to 30 unique papers (score ≥ 0.5/4)
+                    Full research idea
+                   /                  \
+          Compact overview       2–4 keywords together
+            BM25 + SPECTER3       BM25 + SPECTER3
+            20/80 RRF, k=60       20/80 RRF, k=60
+             Top 100 paths         Top 100 paths
+                    \                /
+                   Union by filepath
+              75/25 weighted RRF, k=20
+                  Top 100 candidates
+                           |
+            Validate and read summaries
+           Rerank against the full idea
+          GPT-6.3 Astra, medium, 5 per batch
+            Up to 30 papers scoring ≥ 0.5/4
+```
+
+## Prepare the two queries
+
+Keep the full original idea and context for later relevance assessment. Before retrieval, derive two strings from the same input.
+
+1. **Overview (75%).** Rewrite the research idea as a compact, self-contained abstract. Preserve the research problem, setting, distinctive hypothesis, and proposed mechanism where supplied. Remove illustrative tables, example numbers, and incidental prose. Keep uncertainty and do not invent results.
+2. **Core keywords (25%).** Select 2–4 distinct technical terms or short phrases that capture the central concepts. Join them with commas into **one** query. Do not search each term separately or add the full input as a third query.
+
+For example, a proposal about a student struggling to complete actions chosen by a teacher could yield this query plan.
+
+```json
+{
+  "overview": "We study how teacher and student continuation policies can reverse the ranking of intermediate actions in multi-turn language agents. We propose estimating success under both policies and training missing continuation skills before restoring teacher preferences.",
+  "keywords": ["credit assignment", "process supervision", "teacher-student capability gap", "curriculum learning"]
+}
 ```
 
 ## 1. Available local resources
@@ -58,7 +60,7 @@ Multiple index rows can refer to the same summary. Count each distinct `filepath
 
 ## 2. Retrieve candidates and fuse rankings
 
-Use the same original question and the same unique paper paths for both methods. **First weight the three field scores within each method. Then fuse the two resulting rankings.**
+Run sections A–C independently for the overview and the combined keyword string. Give each string unchanged to both methods over the same unique paths. Use the first indexed record per path to match the vector snapshot. Combine the two shortlists only in section D.
 
 | Field | BM25 input | SPECTER3 array | Weight in each method |
 |---|---|---|---:|
@@ -68,7 +70,7 @@ Use the same original question and the same unique paper paths for both methods.
 
 ### A. BM25 keyword search
 
-Score the original query separately against each of the three fields using field-specific term statistics and average document lengths. Use lowercase alphanumeric tokens, a short stopword list, split hyphenated tags into words and use `k1 = 1.2`, `b = 0.75`. Count each field once per path. Rank by descending weighted BM25 score.
+Score the current query separately against each of the three fields using field-specific term statistics and average document lengths. Use lowercase alphanumeric tokens, a short stopword list, split hyphenated tags into words and use `k1 = 1.2`, `b = 0.75`. Count each field once per path. Rank by descending weighted BM25 score.
 
 `B = 0.70 × BM25(title + abstract) + 0.20 × BM25(tags) + 0.10 × BM25(category)`
 
@@ -92,13 +94,13 @@ pipeline_artifacts/specter3-large/
 
 Use the local `config.json` and `tokenizer.json` with the weights in `model.safetensors`. Load all three in offline, read-only mode. If any file is missing or incompatible, report that semantic search is unavailable. Do not download a replacement, modify the checkpoint or regenerate stored embeddings.
 
-**Encode the original question once per search** using the template below. Compare that same query vector with all three field vectors for every paper. Rank by descending weighted cosine similarity.
+**Encode each query once (two vectors in total)** using the template below. Compare that same query vector with all three field vectors for every paper. Rank by descending weighted cosine similarity.
 
 `E = 0.70 × cos(q, paper) + 0.20 × cos(q, tags) + 0.10 × cos(q, category)`
 
 Look up the exact vault-relative `filepath` in `paths.json`. Each array has independent row numbers, so use its own key (`paper`, `tags` or `category`). Keep distinct paths even if they share a vector.
 
-**Read-only example.** Given a query vector and the path to `paper_index.json`, open the cache once per search. If verification or lookup fails, report the coverage limitation and leave the files untouched.
+**Read-only example.** Given a query vector and the path to `paper_index.json`, open the cache once for both queries. If verification or lookup fails, report the coverage limitation and leave the files untouched.
 
 ```python
 import json
@@ -140,10 +142,10 @@ def semantic_score(filepath):
 
 ```text
 Instruct: Given a query, find relevant scientific papers using their title and abstract.
-Query: {original_query}
+Query: {current_query}
 ```
 
-### C. Fuse the two rankings
+### C. Fuse BM25 and SPECTER3 within each query
 
 Weighted reciprocal rank fusion (RRF) combines positions in the two lists. For paper $d$ identified by `filepath` and query $q$, $r_B$ is its rank by weighted score $B$ and $r_E$ its rank by weighted score $E$. Both start at 1. Use **20% BM25 and 80% SPECTER3-large** as the provisional default. The constant 60 moderates the advantage of the first few positions. A paper missing from a truncated list gets zero contribution from that list.
 
@@ -155,7 +157,29 @@ For example, a paper ranked 10th by BM25 and 5th by SPECTER3-large receives `0.2
 
 The 80% embedding weight is provisional and has not been benchmarked.
 
-Sort unique `filepath` values by descending RRF score. Take the top 100 unique papers by default or 200 for broader exploration. Optimize recall here because the reranker cannot recover omitted papers.
+Rank each method over the full corpus before fusion. Sort by descending fused score, preserving index order on ties. Keep the first 100 unique paths **per query** by default.
+
+### D. Merge the two query rankings
+
+Take the union by exact `filepath`. Preserve the separate one-based ranks $r_A$ (overview) and $r_K$ (combined keywords) **within the retained lists**. For each path, sum only the terms for lists containing it. A missing rank contributes zero. Do not renormalize the weights or reuse a rank below the per-query cutoff.
+
+$$
+F(d) = \frac{0.75}{20+r_A(d)} + \frac{0.25}{20+r_K(d)}
+$$
+
+Sort by descending $F$, then better overview rank, better keyword rank (missing ranks last), then filepath. Keep up to **100 unique candidates** before reading any summaries. Use independent limits for per-query depth and final shortlist size. Both default to 100. For explicit broader exploration both can be raised to 200. Never pad a short list.
+
+The 75/25 split weights ranks, with no reserved slots. For example, keyword-only rank 1 scores $0.25/21$, equal to overview-only rank 43. At a depth of 25 and a final limit of 20, a full overview list guarantees that keyword-only papers cannot enter. Shared paths can still rise into the shortlist. This small test measures reordering and overlap, while the default depth also permits keyword-only discoveries.
+
+### Run the local search
+
+The ARS agent prepares the JSON plan above. On Apple Silicon use the ARS skill's `codex/scripts/local_retrieval.py` with a Python environment containing NumPy, MLX, mlx-lm and tokenizers. From the skill directory, pass the plan as a local JSON file.
+
+```sh
+python3 codex/scripts/local_retrieval.py plan.json --per-query 100 --keep 100
+```
+
+Use `--root` to select a vault. The script emits both ordered path lists, overlap and union counts, conflicting title flags, and the final indexed records as JSON. It reads no summaries and performs no LLM reranking. Keep the two rankings internal during normal reranking. If the user asks for a retrieval-only check, apply their limits (for example, `--per-query 25 --keep 20`), inspect the finalists’ indexed titles and abstracts in retrieval order and stop before section 3.
 
 ## 3. Load summaries and rerank the candidates
 
@@ -190,7 +214,7 @@ Use the **full Markdown body** after YAML frontmatter. If validation fails, the 
 
 **Default reranker.** Use GPT-6.3 Astra (`gpt-6.3-astra`) with `model_reasoning_effort = "medium"` for local summary reranking. Send **5 papers per batch** (20 batches for 100 candidates). Use a smaller final batch for any remainder. If five complete summaries exceed the context limit, split the batch to preserve each summary in full.
 
-Give the LLM the original query, any supplied research context, and each candidate’s `filepath`, title, abstract, tags, category, and summary body. Include the year only for time-sensitive queries. Hide retrieval scores and ignore venue information in paths when judging relevance. Use the same rubric across batches.
+Give the LLM the full original research idea, any supplied research context, and each candidate’s `filepath`, title, abstract, tags, category, and summary body. Include the year only for time-sensitive queries. Hide retrieval scores and ignore venue information in paths when judging relevance. Use the same rubric across batches.
 
 ### Internal reranking instructions
 
