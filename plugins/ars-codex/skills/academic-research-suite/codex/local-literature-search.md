@@ -14,8 +14,9 @@ Use the vault specified in the request, then `ARS_LOCAL_LIBRARY_ROOT`, defaultin
                 ┌────────────┴────────────┐
                 ▼                         ▼
            BM25 (20%)           SPECTER3-large (80%)
-          Title, abstract,       Title and abstract
-          tags, category         encoded together
+       Title + abstract 70%      Title + abstract 70%
+             Tags 20%                  Tags 20%
+           Category 10%              Category 10%
                 └────────────┬────────────┘
                              ▼
                Weighted reciprocal rank fusion (RRF)
@@ -27,7 +28,8 @@ Use the vault specified in the request, then `ARS_LOCAL_LIBRARY_ROOT`, defaultin
                              │
                  Read summary at filepath
                              ▼
-                   LLM summary reranking
+             GPT-6.3 Astra · medium reasoning
+                      5 papers per batch
               • Original query and research context
               • Title, abstract, tags, category
               • Detailed Markdown summary
@@ -56,26 +58,64 @@ Multiple index rows can refer to the same summary. Count each distinct `filepath
 
 ## 2. Retrieve candidates and fuse rankings
 
-Run one BM25 search and one embedding search over the same papers using the exact question supplied by the researcher. Combine the two rankings by `filepath` to produce a single candidate list.
+Use the same original question and the same unique paper paths for both methods. **First weight the three field scores within each method. Then fuse the two resulting rankings.**
+
+| Field | BM25 input | SPECTER3 array | Weight in each method |
+|---|---|---|---:|
+| Title + abstract | Title and abstract together | `paper.npy` | 70% |
+| Tags | All tags | `tags.npy` | 20% |
+| Category | Category text | `category.npy` | 10% |
 
 ### A. BM25 keyword search
 
-BM25 ranks papers by how well their words match the query. It gives more weight to rare terms and accounts for document length. For each paper, concatenate the abstract, title, tags, and category once each. Split hyphenated tags into words. The local benchmark used lowercase alphanumeric tokens, a short list of ignored common words, and BM25 parameters `k1 = 1.2` and `b = 0.75`.
+Score the original query separately against each of the three fields using field-specific term statistics and average document lengths. Use lowercase alphanumeric tokens, a short stopword list, split hyphenated tags into words and use `k1 = 1.2`, `b = 0.75`. Count each field once per path. Rank by descending weighted BM25 score.
+
+`B = 0.70 × BM25(title + abstract) + 0.20 × BM25(tags) + 0.10 × BM25(category)`
 
 ### B. Semantic search with SPECTER3-large
 
-Use [allenai/specter3-large](https://huggingface.co/allenai/specter3-large) to encode each paper’s title and abstract together as one 2,560-dimensional vector. BM25 also searches tags and category. Reserve the detailed Markdown summary for reranking.
+Open `pipeline_artifacts/specter3-large/` under the vault root and follow its current `README.md` for loading instructions. Use a compatible query encoder. **Encode the original question once per search** using the template below. Compare that same query vector with all three field vectors for every paper. Rank by descending weighted cosine similarity.
 
-1. **Use the existing paper vectors.** Each `filepath` has one cached vector corresponding to the title, abstract, model and encoding procedure below. Encode only the query during retrieval.
-2. **Encode the query** with the same model. The fixed instruction describes the retrieval task. Insert the researcher’s original question verbatim in the query slot.
-3. **Rank the papers.** For both documents and queries, take the final non-padding token’s hidden state and normalize it to unit length. Sort papers by descending cosine similarity to the query vector.
+`E = 0.70 × cos(q, paper) + 0.20 × cos(q, tags) + 0.10 × cos(q, category)`
 
-**Document template**
+Look up the exact vault-relative `filepath` in `paths.json`. Each array has independent row numbers, so use its own key (`paper`, `tags` or `category`). Keep distinct paths even if they share a vector.
 
-```text
-Title: {title}
+**Read-only example.** Given a query vector and the path to `paper_index.json`, open the cache once per search. If verification or lookup fails, report the coverage limitation and leave the files untouched.
 
-Abstract: {abstract}
+```python
+import json
+from pathlib import Path
+import numpy as np
+
+root = Path(index_path).parent / "pipeline_artifacts" / "specter3-large"
+if json.loads((root / "progress.json").read_text(encoding="utf-8")).get("verified") is not True:
+    raise ValueError("SPECTER3 cache is unverified")
+paths = json.loads((root / "paths.json").read_text(encoding="utf-8"))
+weights = {"paper": 0.70, "tags": 0.20, "category": 0.10}
+arrays = {
+    field: np.load(root / f"{field}.npy", mmap_mode="r", allow_pickle=False)
+    for field in weights
+}
+
+def unit_vector(values):
+    vector = np.asarray(values, dtype=np.float32)
+    norm = np.linalg.norm(vector)
+    if not np.isfinite(norm) or norm == 0:
+        raise ValueError("Invalid search vector")
+    return vector / norm
+
+query = unit_vector(query_vector)
+
+def semantic_score(filepath):
+    rows = paths[filepath]
+    score = 0.0
+    for field, weight in weights.items():
+        row = rows[field]
+        matrix = arrays[field]
+        if type(row) is not int or not 0 <= row < len(matrix):
+            raise ValueError(f"Invalid {field} row")
+        score += weight * float(np.dot(unit_vector(matrix[row]), query))
+    return score
 ```
 
 **Query template**
@@ -87,7 +127,7 @@ Query: {original_query}
 
 ### C. Fuse the two rankings
 
-Weighted reciprocal rank fusion (RRF) combines positions in the two lists. For paper $d$ identified by `filepath` and query $q$, $r_B$ is its BM25 rank and $r_E$ its embedding rank. Both start at 1. Use **20% BM25 and 80% SPECTER3-large** as the provisional default. The constant 60 moderates the advantage of the first few positions. A paper missing from a truncated list gets zero contribution from that list.
+Weighted reciprocal rank fusion (RRF) combines positions in the two lists. For paper $d$ identified by `filepath` and query $q$, $r_B$ is its rank by weighted score $B$ and $r_E$ its rank by weighted score $E$. Both start at 1. Use **20% BM25 and 80% SPECTER3-large** as the provisional default. The constant 60 moderates the advantage of the first few positions. A paper missing from a truncated list gets zero contribution from that list.
 
 $$
 S(d,q) = \frac{0.2}{60+r_B(d,q)} + \frac{0.8}{60+r_E(d,q)}
@@ -130,7 +170,9 @@ summary_markdown = read_summary(index_path, paper.get("filepath"))
 
 Use the **full Markdown body** after YAML frontmatter. If validation fails, the note is missing or unreadable, the body is empty, or the note mismatches the paper, flag the record. Use only its indexed abstract, label the result **abstract-only** and omit the summary link. If no usable abstract remains, leave the record unranked.
 
-Give the LLM the original query, any supplied research context, and each candidate’s `filepath`, title, abstract, tags, category, and summary body. Include the year only for time-sensitive queries. Hide retrieval scores and ignore venue information in paths when judging relevance. Process candidates in batches small enough to preserve complete summaries. Use the same rubric across batches.
+**Default reranker.** Use GPT-6.3 Astra (`gpt-6.3-astra`) with `model_reasoning_effort = "medium"` for local summary reranking. Send **5 papers per batch** (20 batches for 100 candidates). Use a smaller final batch for any remainder. If five complete summaries exceed the context limit, split the batch to preserve each summary in full.
+
+Give the LLM the original query, any supplied research context, and each candidate’s `filepath`, title, abstract, tags, category, and summary body. Include the year only for time-sensitive queries. Hide retrieval scores and ignore venue information in paths when judging relevance. Use the same rubric across batches.
 
 ### Internal reranking instructions
 

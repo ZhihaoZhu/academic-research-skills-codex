@@ -7,14 +7,22 @@ All notable changes to the Codex package are documented here.
 ### Local paper retrieval
 
 - Replace the exhaustive scan instructions with hybrid search over
-  `paper_index.json`. Use the original question for both searches and combine
-  BM25 (20%) and SPECTER3-large (80%) by weighted reciprocal rank fusion.
-  The weights are provisional. Retrieval assumes existing indexes and cached
-  paper embeddings and leaves them unchanged.
+  `paper_index.json`. Both BM25 and SPECTER3-large now score title and
+  abstract together (70%), tags (20%) and category (10%) separately.
+  Combine the resulting rankings with weighted reciprocal rank fusion,
+  keeping the provisional 20% BM25 and 80% SPECTER3-large split.
+- Encode the original question once and reuse its vector for all three
+  cosine comparisons. The read-only example uses `paths.json` to look up
+  each field's row independently in `paper.npy`, `tags.npy` and `category.npy`.
+  Report gaps in coverage without modifying the index or cached vectors.
 - Count each summary path once. Rerank the top 100 candidates (200 for broader
   searches) using full summaries. Assess the problem, method, contribution
   overlap, transferability and evaluation. Keep retrieval scores hidden
   during this assessment.
+- Default to GPT-6.3 Astra (`gpt-6.3-astra`) with medium reasoning effort
+  for local paper reranking. Process five papers per batch, or 20 calls
+  for a typical 100-paper shortlist. Split oversized batches to keep
+  each summary complete.
 - Validate paths before reading summaries. Only read Markdown files inside
   the vault's `Paper_summary/` directory. For unsafe, missing or mismatched
   notes, label results as abstract-only and omit the link. Skip records
