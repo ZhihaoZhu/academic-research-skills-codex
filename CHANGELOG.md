@@ -4,6 +4,24 @@ All notable changes to the Codex package are documented here.
 
 ## Unreleased
 
+### Local paper retrieval
+
+- Replace the exhaustive scan instructions with hybrid search over
+  `paper_index.json`. Use the original question for both searches and combine
+  BM25 (20%) and SPECTER3-large (80%) by weighted reciprocal rank fusion.
+  The weights are provisional. Retrieval assumes existing indexes and cached
+  paper embeddings and leaves them unchanged.
+- Count each summary path once. Rerank the top 100 candidates (200 for broader
+  searches) using full summaries. Assess the problem, method, contribution
+  overlap, transferability and evaluation. Keep retrieval scores hidden
+  during this assessment.
+- Validate paths before reading summaries. Only read Markdown files inside
+  the vault's `Paper_summary/` directory. For unsafe, missing or mismatched
+  notes, label results as abstract-only and omit the link. Skip records
+  without usable evidence.
+- Return up to 30 papers whose unrounded relevance score reaches the provisional
+  minimum of 0.5 out of 4. Report shortfalls even when no papers qualify.
+
 ## [3.24.7+codex.2] - 2026-12-30
 
 - Add opt-in, run-scoped delegated checkpoints for the Codex academic pipeline.

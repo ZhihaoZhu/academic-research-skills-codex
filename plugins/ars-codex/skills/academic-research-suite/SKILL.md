@@ -45,25 +45,23 @@ upstream workflow as a separate skill.
 
 ## Workflow Router
 
-### Local library and scalable literature review (Codex overlay)
+### Local related papers (Codex overlay)
 
-For any literature discovery, related-work search, literature review, or
-research-to-paper literature stage, also read
-[`codex/local-literature-search.md`](codex/local-literature-search.md).
-This is a mandatory retrieval/execution overlay after intent routing and any
-applicable author-owned review-form checkpoint; it does not select a new mode.
-Treat the curated local paper library as a first-class retrieval channel of
-equal importance to external keyword search, citation chaining, and external
-semantic discovery. Inspect available local records even without a Material
-Passport; do not wait for the user to request local search or supply an adapter.
-Use abstracts, tasks, tags, keywords, categories, and method notes where present,
-not title-only matching or a single embedding top-k as the coverage boundary.
-For large collections, shard metadata assessment and full-text review across
-bounded native subagents, reconcile every assigned paper, then synthesize.
-Local acquisition is not proof of claim support or a human-read attestation.
-The overlay takes precedence over external-only defaults and supersedes a
-gap-only limit on external search: local and external discovery both receive
-an explicit search and coverage disposition, subject to user scope and budget.
+For literature discovery, related work, reviews and research-to-paper literature
+stages, read and apply [the local retrieval protocol](codex/local-literature-search.md)
+after routing and any applicable author-owned review-form checkpoint. It replaces
+all earlier local retrieval instructions. Use it by default within the user's
+scope and budget, even without a Material Passport. Keep the selected workflow,
+external discovery requirements and source verification checks in place.
+
+Use the original question for BM25 and SPECTER3-large. Fuse their ranks at
+20% and 80%, respectively. Rerank the top 100 unique paths (200 for broader
+exploration). Validate paths before reading summaries under `Paper_summary/`.
+Use the abstract-only fallback for unsafe or unavailable notes. Return up to
+30 papers with an unrounded weighted relevance score ≥ 0.5 out of 4. Assume the
+indexes and paper embeddings are ready. Do not run library maintenance or
+legacy scanning tools. A local result alone establishes neither claim support
+nor a human reading attestation.
 
 Apply the routing core before choosing a workflow or dispatching an agent. The
 block is copied from `ars/shared/references/routing_core.md`. Its upstream

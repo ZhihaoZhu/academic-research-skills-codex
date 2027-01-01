@@ -595,22 +595,16 @@ directories.
 
 ### Local curated library overlay
 
-Literature discovery now treats the local curated paper library as a required
-first-class channel alongside external database, citation-chain, and semantic
-search. See [the local literature protocol](skills/academic-research-suite/codex/local-literature-search.md).
-Point `ARS_LOCAL_LIBRARY_ROOT` at the library root (the directory containing
-`Papers_metadata`, `Papers_tag_task`, or `Paper_summary`), or give its path in
-the research request. Without configuration ARS checks the current project and
-its immediate parent and reports when the library is unavailable.
+ARS uses [the local retrieval protocol](skills/academic-research-suite/codex/local-literature-search.md)
+alongside external literature discovery. The vault defaults to
+`~/Documents/Obsidian Vault Local`. Supply a vault path in the request or set
+`ARS_LOCAL_LIBRARY_ROOT` to the directory containing `paper_index.json`.
 
-The read-only `codex/scripts/local_library.py` adapter snapshots rich metadata
-and summary notes into exhaustive candidate batches. Large reviews use bounded
-native workers for metadata assessment and original-source review, with
-per-paper reconciliation and visible pending/failed coverage. Existing title,
-tag, and category embedding search supplements this scan; it does not impose a
-top-k coverage cutoff. Missing author/year metadata does not discard candidates
-or become fabricated bibliography data. Local acquisition does not certify
-claim support. This is a Codex-specific overlay; preserve it when syncing upstream.
+ARS combines BM25 (20%) and SPECTER3-large (80%) by reciprocal rank fusion,
+then reranks 100 unique candidates (200 for broader exploration) using their
+Markdown summaries. The reading list contains up to 30 papers. The skill
+assumes ready-to-use indexes and paper vectors. Source verification remains
+a separate step.
 
 Updates sync selected upstream ARS content into `skills/academic-research-suite/ars/`.
 Do not mirror the Claude Code repo blindly; exclude Claude/plugin loader files
