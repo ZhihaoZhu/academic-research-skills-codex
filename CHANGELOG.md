@@ -4,6 +4,14 @@ All notable changes to the Codex package are documented here.
 
 ## Unreleased
 
+### Novelty reassessment
+
+- Reassess every original research candidate after literature synthesis in
+  full and quick modes. Require a comparison with prior work, an adversarial
+  check of significance and updated FINER scores.
+- Check the selected candidate before experiments or writing, including
+  delegated Stage 1 handoffs and resumed runs.
+
 ### Local paper retrieval
 
 - Replace the exhaustive scan instructions with hybrid search over

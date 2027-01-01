@@ -17,6 +17,11 @@ independent stage work when useful; retain sequential integrity gates.
 
 ## Dispatch Shape
 
+For original Stage 1 work, including quick runs, require the
+[post-literature assessment](../novelty-reassessment.md) and verify the
+selected candidate before experiment dispatch or Stage 2. Preserve the
+assessment on resume. A completed bibliography alone is insufficient.
+
 The orchestrator owns stage boundaries and checkpoint stops. It may dispatch
 workflow teams, but it must not silently run past a requested checkpoint.
 

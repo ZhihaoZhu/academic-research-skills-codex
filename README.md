@@ -289,6 +289,26 @@ ars-plan my paper on AI governance in universities.
 | `/ars-cache-invalidate` | `ars-cache-invalidate` | Invalidate cached verification entries for one citation key |
 | `/ars-full` | `ars-full` | `academic-pipeline` full workflow |
 
+### Novelty gate for original research
+
+In full and quick research, including pipeline Stage 1, ARS revisits every
+candidate after reviewing the literature. It compares each primary claim
+with the closest verified work and checks why the difference matters.
+The [novelty reassessment guide](skills/academic-research-suite/codex/novelty-reassessment.md)
+describes the evidence record and the four possible outcomes.
+
+Before experiments or writing, ARS checks the selected candidate. To repeat
+the check from the repository root, supply the record path and candidate ID.
+
+```sh
+python3 skills/academic-research-suite/codex/scripts/check_novelty.py /path/to/ars-novelty.json --selected q1
+```
+
+A passing score for a different candidate
+cannot clear this handoff. The checker uses the researcher's recorded
+judgments. It does not verify the sources or authorize experiments.
+Replication-only work is outside this gate.
+
 ### Delegated pipeline checkpoints
 
 Interactive checkpoints remain the default. For one pipeline run, put

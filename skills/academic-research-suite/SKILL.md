@@ -45,6 +45,15 @@ upstream workflow as a separate skill.
 
 ## Workflow Router
 
+### Original research in full and quick modes
+
+For original contributions in deep-research full or quick, including Stage 1
+of academic-pipeline, read and apply [novelty reassessment](codex/novelty-reassessment.md).
+Treat initial FINER scores as provisional. After literature synthesis, require
+the closest-prior comparison and adversarial significance check for every
+candidate before experiments or a writing handoff. This overrides the reduced
+quick role list. Preserve author decisions and unrelated workflow modes.
+
 ### Local related papers (Codex overlay)
 
 For literature discovery, related work, reviews and research-to-paper literature

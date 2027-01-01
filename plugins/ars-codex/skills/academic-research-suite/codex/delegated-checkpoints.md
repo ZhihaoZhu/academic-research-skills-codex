@@ -71,6 +71,11 @@ save progress and ask the specific question. Do not claim completion.
 
 ## Check and record each transition
 
+For original research at Stage 1, include the
+[novelty assessment](novelty-reassessment.md) and selected candidate check
+in the evidence. Leave required_steps_passed false if missing, stale or
+ineligible, even when another candidate passed.
+
 1. The calling session checks the grant against the actual user turn and latest
    instructions. Open the ordinary checkpoint. Evaluate the stage artifacts
    and constraints. Save a fresh run-local JSON file for this decision. For

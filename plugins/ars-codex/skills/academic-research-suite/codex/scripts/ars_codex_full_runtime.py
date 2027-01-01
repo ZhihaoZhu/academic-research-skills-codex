@@ -1085,7 +1085,9 @@ def plan_request(
     required_reads = [workflow_config["workflow_path"], "codex/workflow-contracts.md"]
     if workflow == "academic-pipeline":
         required_reads.append("codex/resource-index.md")
-    if (workflow == "deep-research" and mode in {"full", "lit-review", "systematic-review", "three-way-scan"}) or (workflow == "academic-paper" and mode == "lit-review"):
+    if workflow == "academic-pipeline" or (workflow == "deep-research" and mode in {"full", "quick"}):
+        required_reads.append("codex/novelty-reassessment.md")
+    if (workflow == "deep-research" and mode in {"full", "quick", "lit-review", "systematic-review", "three-way-scan"}) or (workflow == "academic-paper" and mode == "lit-review"):
         required_reads.append("codex/local-literature-search.md")
     if recipe:
         required_reads.insert(0, recipe)

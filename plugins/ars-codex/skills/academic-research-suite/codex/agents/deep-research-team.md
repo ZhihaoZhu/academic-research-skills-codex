@@ -17,6 +17,11 @@ when useful and synthesize against their source material.
 
 ## Dispatch Shape
 
+- For original research in both full and quick, apply
+  [novelty reassessment](../novelty-reassessment.md). Follow verification
+  with synthesis, a devil's advocate challenge and evidence-based reranking
+  before the report. Include the comparison even in a short brief.
+
 - `socratic` mode starts with `socratic_mentor_agent.md` and
   `research_question_agent.md`; it must not produce an outline or draft before
   the research question is precise.
