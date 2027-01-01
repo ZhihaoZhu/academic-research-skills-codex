@@ -74,7 +74,25 @@ Score the original query separately against each of the three fields using field
 
 ### B. Semantic search with SPECTER3-large
 
-Open `pipeline_artifacts/specter3-large/` under the vault root and follow its current `README.md` for loading instructions. Use a compatible query encoder. **Encode the original question once per search** using the template below. Compare that same query vector with all three field vectors for every paper. Rank by descending weighted cosine similarity.
+Open `pipeline_artifacts/specter3-large/` under the vault root and follow its current `README.md` for loading instructions. Load the query encoder from the vault-relative checkpoint directory `pipeline_artifacts/specter3-large/model/`.
+
+```text
+pipeline_artifacts/specter3-large/
+├── model/
+│   ├── model.safetensors
+│   ├── config.json
+│   └── tokenizer.json
+├── paper.npy
+├── tags.npy
+├── category.npy
+├── paths.json
+├── progress.json
+└── README.md
+```
+
+Use the local `config.json` and `tokenizer.json` with the weights in `model.safetensors`. Load all three in offline, read-only mode. If any file is missing or incompatible, report that semantic search is unavailable. Do not download a replacement, modify the checkpoint or regenerate stored embeddings.
+
+**Encode the original question once per search** using the template below. Compare that same query vector with all three field vectors for every paper. Rank by descending weighted cosine similarity.
 
 `E = 0.70 × cos(q, paper) + 0.20 × cos(q, tags) + 0.10 × cos(q, category)`
 

@@ -15,6 +15,10 @@ All notable changes to the Codex package are documented here.
   cosine comparisons. The read-only example uses `paths.json` to look up
   each field's row independently in `paper.npy`, `tags.npy` and `category.npy`.
   Report gaps in coverage without modifying the index or cached vectors.
+- Load the query encoder offline from `pipeline_artifacts/specter3-large/model/`
+  in the vault. Use the local weights, configuration and tokenizer read-only.
+  Report an unavailable or incompatible checkpoint without downloading a
+  replacement or rebuilding embeddings.
 - Count each summary path once. Rerank the top 100 candidates (200 for broader
   searches) using full summaries. Assess the problem, method, contribution
   overlap, transferability and evaluation. Keep retrieval scores hidden

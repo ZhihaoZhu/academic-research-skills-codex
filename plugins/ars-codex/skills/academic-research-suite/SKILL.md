@@ -55,8 +55,10 @@ scope and budget, even without a Material Passport. Keep the selected workflow,
 external discovery requirements and source verification checks in place.
 
 Use the original question for BM25 and SPECTER3-large. Within each method,
-weight title + abstract at 70%, tags at 20% and category at 10%. Reuse one
-query embedding for all three cosine comparisons. Fuse the resulting ranks
+weight title + abstract at 70%, tags at 20% and category at 10%. Load the local query
+encoder from `pipeline_artifacts/specter3-large/model/` under the vault root
+in read-only, offline mode. Reuse one query embedding for all three cosine
+comparisons. Fuse the resulting ranks
 with 20% BM25 and 80% SPECTER3-large. Shortlist 100 unique paths (200 for broader
 exploration). For local reranking, default to GPT-6.3 Astra (`gpt-6.3-astra`)
 with medium reasoning effort and 5 papers per batch.
