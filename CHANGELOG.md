@@ -4,6 +4,16 @@ All notable changes to the Codex package are documented here.
 
 ## Unreleased
 
+## [3.24.7+codex.3] - 2027-01-01
+
+### Hybrid checkpoints
+
+- Add author decisions for direction, method, pilot and evaluation response.
+  Check run and evidence bindings before moving on. Share the existing
+  transition and integrity rules while keeping delegation opt-in.
+- Keep interactive as the standalone default. Accept Research Loop's hybrid
+  default without requiring a delegation directive.
+
 ### Novelty reassessment
 
 - Reassess every original research candidate after literature synthesis in

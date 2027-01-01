@@ -10,6 +10,7 @@ independent work natively.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -473,13 +474,23 @@ def clarification_plan(manifest, profile, request, reason, direct_mode):
         "degraded_behavior": [],
     }
 
+def pipeline_policy(request: str) -> str:
+    # The optional planner is also loaded by path with no script directory on sys.path.
+    spec = importlib.util.spec_from_file_location("delegated_checkpoint", SCRIPT.with_name("delegated_checkpoint.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if module.mode_directives(request) == ["checkpoint_mode=hybrid"]:
+        return "codex/hybrid-checkpoints.md"
+    return "codex/delegated-checkpoints.md"
+
+
 def detect_checkpoint(request: str, workflow: str) -> str | None:
     if workflow != "academic-pipeline":
         return None
     # The mode directive is not a stop request. Only the calling session
     # can verify delegation against the live user turn and run ledger.
     lowered = "\n".join(line for line in request.lower().splitlines()
-                        if line.strip() not in {"checkpoint_mode=delegated", "checkpoint_mode=interactive"})
+                        if line.strip() not in {"checkpoint_mode=delegated", "checkpoint_mode=interactive", "checkpoint_mode=hybrid"})
     if "stop after" not in lowered and "checkpoint" not in lowered:
         return None
     if "dashboard" in lowered:
@@ -1085,6 +1096,9 @@ def plan_request(
     required_reads = [workflow_config["workflow_path"], "codex/workflow-contracts.md"]
     if workflow == "academic-pipeline":
         required_reads.append("codex/resource-index.md")
+        # A policy hint only. The live session must verify mode and run identity.
+        policy = pipeline_policy(request)
+        required_reads.append(policy)
     if workflow == "academic-pipeline" or (workflow == "deep-research" and mode in {"full", "quick"}):
         required_reads.append("codex/novelty-reassessment.md")
     if (workflow == "deep-research" and mode in {"full", "quick", "lit-review", "systematic-review", "three-way-scan"}) or (workflow == "academic-paper" and mode == "lit-review"):
@@ -1142,7 +1156,7 @@ def plan_request(
         "model_hint": model_hint,
         "model_plan": model_plan,
         "stop_at_checkpoint": checkpoint,
-        **({"checkpoint_policy": "codex/delegated-checkpoints.md"}
+        **({"checkpoint_policy": policy}
            if workflow == "academic-pipeline" else {}),
         "agent_template": None if direct_agent else workflow_config.get("agent_template"),
         "agent_team_plan": agent_plan,

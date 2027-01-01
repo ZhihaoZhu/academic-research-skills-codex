@@ -38,7 +38,9 @@ Optional gate roles:
 
 ## Checkpoint Contract
 
-Interactive by default. For an explicit `checkpoint_mode=delegated` run,
+Standalone ARS starts interactive. For hybrid, apply [hybrid checkpoints](../hybrid-checkpoints.md)
+at each applicable scientific decision and before ordinary stage transitions.
+Use the mode recorded for a live Research Loop campaign. For an explicit `checkpoint_mode=delegated` run,
 apply [the Codex checkpoint policy](../delegated-checkpoints.md) before each
 transition. Only the calling session checks the user's grant and records
 delegated decisions. Keep the Phase 0 pause unless the author separately

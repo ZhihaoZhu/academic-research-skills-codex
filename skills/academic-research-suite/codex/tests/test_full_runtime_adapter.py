@@ -406,15 +406,26 @@ def test_v318_cache_controls_are_surfaced_without_changing_gate_semantics() -> N
     assert malformed["profile"]["cache_stale_advisory_days"] == 30
 
 
-@pytest.mark.parametrize("mode", ["delegated", "interactive"])
+@pytest.mark.parametrize("mode", ["delegated", "interactive", "hybrid"])
 def test_checkpoint_mode_does_not_request_a_stop_or_erase_one(mode):
     planner = _load_planner()
     request = f"ars-full Run my paper pipeline.\ncheckpoint_mode={mode}"
     plan = planner.plan_request(request, env={})
     assert plan["stop_at_checkpoint"] is None
     assert (SUITE_ROOT / plan["checkpoint_policy"]).is_file()
+    if mode == "hybrid":
+        assert plan["checkpoint_policy"] == "codex/hybrid-checkpoints.md"
+        assert plan["checkpoint_policy"] in plan["required_read_paths"]
     stopped = planner.plan_request(request + "\nStop after intake.", env={})
     assert stopped["stop_at_checkpoint"] == "stage_0_intake"
+
+
+def test_hybrid_policy_hint_ignores_quoted_and_conflicting_modes():
+    planner = _load_planner()
+    for msg in ["~~~\ncheckpoint_mode=hybrid\n~~~", "> checkpoint_mode=hybrid",
+                "checkpoint_mode=hybrid\ncheckpoint_mode=interactive"]:
+        plan = planner.plan_request("ars-full Run my paper pipeline.\n" + msg, env={})
+        assert "hybrid-checkpoints.md" not in plan["checkpoint_policy"]
 
 
 def test_ars_full_starts_pipeline_and_stops_at_dashboard_checkpoint() -> None:

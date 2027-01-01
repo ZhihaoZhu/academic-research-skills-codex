@@ -65,7 +65,7 @@ Use this repo when you want the Codex-native single-suite skill.
 
 ## Versioning
 
-This ARS-Codex package is version `3.24.7+codex.2`. The repo-root `VERSION` file,
+This ARS-Codex package is version `3.24.7+codex.3`. The repo-root `VERSION` file,
 `skills/academic-research-suite/SKILL.md` metadata version, and
 `skills/academic-research-suite/manifest.json` `adapter_version` track the
 full Codex package version. Since `3.22.0`, the base version follows the vendored
@@ -309,9 +309,19 @@ cannot clear this handoff. The checker uses the researcher's recorded
 judgments. It does not verify the sources or authorize experiments.
 Replication-only work is outside this gate.
 
+### Hybrid pipeline checkpoints
+
+Standalone ARS starts interactive. Put `checkpoint_mode=hybrid` on its own
+line to let routine transitions proceed within the approved scope while
+you choose a research direction, select a method, decide whether to scale
+a pilot and respond to independent evaluation. Research Loop starts new
+campaigns with hybrid checkpoints and consolidated intake by default.
+[Hybrid policy and checker](skills/academic-research-suite/codex/hybrid-checkpoints.md)
+cover existing manuscripts, theory work, resume and final acceptance.
+
 ### Delegated pipeline checkpoints
 
-Interactive checkpoints remain the default. For one pipeline run, put
+For conditional delegation in one pipeline run, put
 `checkpoint_mode=delegated` on its own line in a direct request.
 
 ```text

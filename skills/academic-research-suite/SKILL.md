@@ -14,7 +14,7 @@ description: >
   /ars-unmark-read, /ars-cache-invalidate, /ars-rebuttal-audit, /ars-full.
   Prompts, references, templates, and contracts live under ars/.
 metadata:
-  version: "3.24.7+codex.2"
+  version: "3.24.7+codex.3"
   upstream_suite: "academic-research-skills"
   codex_adapter: true
 allowed-tools: Read, Glob, Grep, WebSearch, Bash(uv *), Bash(python *), Bash(python3 *)
@@ -27,7 +27,7 @@ This is a Codex adapter for the ARS suite. The vendored ARS content lives under
 
 ## Versioning
 
-This Codex package is version `3.24.7+codex.2`. The repo-root `VERSION`, this
+This Codex package is version `3.24.7+codex.3`. The repo-root `VERSION`, this
 `SKILL.md` metadata version, and `manifest.json` `adapter_version` must match.
 The base version matches the vendored ARS suite. A `+codex.N` suffix identifies a Codex-specific build.
 The exact upstream version, tag, and commit are recorded in `manifest.json`;
@@ -126,7 +126,15 @@ core above; they do not by themselves select a pipeline.
 
 ### Pipeline checkpoint mode (Codex)
 
-Default to interactive checkpoints. For `academic-pipeline` only, a direct
+Standalone `academic-pipeline` defaults to interactive checkpoints. For
+`checkpoint_mode=hybrid` or an active Research Loop hybrid campaign, apply
+[hybrid checkpoints](codex/hybrid-checkpoints.md) at intake and on resume.
+Pause for direction after novelty, method before implementation, pilot
+results before scaling and revision direction after evaluation. Use the
+hybrid checker for routine transitions. Respect author decisions and the
+actual selected mode. A Research Loop kickoff is independent of delegation.
+
+For `academic-pipeline` only, a direct
 user instruction with `checkpoint_mode=delegated` on its own line opts this
 run into [delegated checkpoints](codex/delegated-checkpoints.md). Read that
 contract at intake, on resume and before advancing. It overrides the vendored

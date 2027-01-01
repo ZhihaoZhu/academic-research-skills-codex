@@ -28,21 +28,10 @@ def text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def decide(grant, state):
-    """Return a receipt. Missing inputs or unrecognized cases cannot advance."""
-    def hold(reason):
-        return {"action": "hold", "reason": reason}
-
-    if not isinstance(state, dict) or state.get("mode") != "delegated":
-        return hold("interactive or inactive")
-    if set(state) != FIELDS or not all(text(state[k]) for k in FIELDS - {"checks"}):
-        return hold("invalid checkpoint or missing evidence")
-    if (not isinstance(grant, dict) or set(grant) != {"run_id", "user_words"}
-            or grant["run_id"] != state["run_id"] or not text(grant["user_words"])):
-        return hold("missing or mismatched delegation")
+def mode_directives(words):
     directives = []
     fence = None
-    for line in grant["user_words"].splitlines():
+    for line in words.splitlines():
         marker = line.lstrip()[:3]
         if marker in ("```", "~~~"):
             if fence is None:
@@ -51,18 +40,43 @@ def decide(grant, state):
                 fence = None
         elif not fence and line.startswith("checkpoint_mode="):
             directives.append(line.rstrip())
-    if directives != ["checkpoint_mode=delegated"]:
-        return hold("missing or ambiguous mode")
+    return directives
+
+
+def transition(state):
+    """Shared constraints on routine transitions. Each mode checks its own authority."""
+    if set(state) != FIELDS or not all(text(state[k]) for k in FIELDS - {"checks"}):
+        raise ValueError("invalid checkpoint or missing evidence")
     stage = state["stage"]
     target = ROUTES.get(stage, {}).get(state["outcome"])
     if not target:
-        return hold("decision outside delegated transitions")
+        raise ValueError("decision outside automatic transitions")
     checks = state["checks"]
     if not isinstance(checks, dict) or set(checks) != CHECKS:
-        return hold("incomplete or unknown checks")
+        raise ValueError("incomplete or unknown checks")
     failed = sorted(k for k in CHECKS if checks[k] is not True)
     if failed:
-        return hold("unresolved: " + ", ".join(failed))
+        raise ValueError("unresolved: " + ", ".join(failed))
+    return target
+
+
+def decide(grant, state):
+    """Return a receipt. Missing inputs or unrecognized cases cannot advance."""
+    def hold(reason):
+        return {"action": "hold", "reason": reason}
+
+    if not isinstance(state, dict) or state.get("mode") != "delegated":
+        return hold("interactive or inactive")
+    if (not isinstance(grant, dict) or set(grant) != {"run_id", "user_words"}
+            or grant["run_id"] != state.get("run_id") or not text(grant["user_words"])):
+        return hold("missing or mismatched delegation")
+    directives = mode_directives(grant["user_words"])
+    if directives != ["checkpoint_mode=delegated"]:
+        return hold("missing or ambiguous mode")
+    try:
+        target = transition(state)
+    except ValueError as exc:
+        return hold(str(exc))
     return {
         "action": "advance", "actor": "codex-delegated", "next_stage": target,
         "grant_sha256": hashlib.sha256(grant["user_words"].encode()).hexdigest(),

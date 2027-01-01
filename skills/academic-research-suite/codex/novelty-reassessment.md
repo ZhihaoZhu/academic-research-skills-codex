@@ -40,6 +40,9 @@ unchanged. For a mixed project assess only claims of originality.
    covered or inconsequential main claim. Record the revised ordering or
    explain why none qualifies. Respect the author's confirmed scope.
 
+In hybrid mode, present this comparison at the [direction checkpoint](hybrid-checkpoints.md).
+Passing the eligibility check does not select a candidate for the author.
+
 ## Record and decision
 
 Keep a private ars-novelty.json in the ARS project evidence directory, separate

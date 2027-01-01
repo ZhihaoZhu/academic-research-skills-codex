@@ -15,6 +15,9 @@ artifacts. Give each delegated task bounded inputs, outputs and authority.
 Use for experiment planning, study protocol support, reproducibility planning,
 and statistical interpretation, with native delegation for independent analyses.
 
+In a hybrid pipeline check the [method and pilot decisions](../hybrid-checkpoints.md)
+before implementing a plan and before scaling it. A worker cannot supply an author answer.
+
 ## Source Prompts
 
 - `ars/experiment-agent/agents/study_manager_agent.md`

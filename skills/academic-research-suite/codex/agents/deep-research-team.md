@@ -22,6 +22,8 @@ when useful and synthesize against their source material.
   with synthesis, a devil's advocate challenge and evidence-based reranking
   before the report. Include the comparison even in a short brief.
 
+- In a hybrid pipeline, present eligible directions and wait for selection
+  before method design. Apply [hybrid checkpoints](../hybrid-checkpoints.md).
 - `socratic` mode starts with `socratic_mentor_agent.md` and
   `research_question_agent.md`; it must not produce an outline or draft before
   the research question is precise.

@@ -2,7 +2,9 @@
 
 ## Activate for one run
 
-Interactive is the default. A user starting or continuing a specific pipeline
+Standalone ARS defaults to interactive. For hybrid runs follow
+[hybrid checkpoints](hybrid-checkpoints.md) instead. Research Loop kickoff
+alone never activates delegation. A user starting or continuing a specific pipeline
 can put the following directive on its own line in their instructions.
 
 ```text
