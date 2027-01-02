@@ -14,7 +14,7 @@ description: >
   /ars-unmark-read, /ars-cache-invalidate, /ars-rebuttal-audit, /ars-full.
   Prompts, references, templates, and contracts live under ars/.
 metadata:
-  version: "3.24.7+codex.4"
+  version: "3.24.7+codex.5"
   upstream_suite: "academic-research-skills"
   codex_adapter: true
 allowed-tools: Read, Glob, Grep, WebSearch, Bash(uv *), Bash(python *), Bash(python3 *)
@@ -27,7 +27,7 @@ This is a Codex adapter for the ARS suite. The vendored ARS content lives under
 
 ## Versioning
 
-This Codex package is version `3.24.7+codex.4`. The repo-root `VERSION`, this
+This Codex package is version `3.24.7+codex.5`. The repo-root `VERSION`, this
 `SKILL.md` metadata version, and `manifest.json` `adapter_version` must match.
 The base version matches the vendored ARS suite. A `+codex.N` suffix identifies a Codex-specific build.
 The exact upstream version, tag, and commit are recorded in `manifest.json`;
@@ -69,6 +69,9 @@ BM25 and SPECTER3-large. Use 70% title + abstract, 20% tags and 10% category
 for BM25 and for complete embeddings. If either optional embedding is missing,
 use 100% title + abstract for that paper's semantic score. A missing tags or
 category array applies this fallback to every paper. Keep BM25 unchanged.
+Use MLX on Apple Silicon or PyTorch on Linux for SPECTER3 queries.
+On NVIDIA hosts use `--backend torch --device cuda` to require GPU execution.
+Automatic selection prefers CUDA on Linux when available and otherwise uses CPU.
 Load the encoder offline and read-only from
 `pipeline_artifacts/specter3-large/model/` under the vault root. Encode each
 query once and reuse its vector across available fields. For each query, fuse

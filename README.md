@@ -65,7 +65,7 @@ Use this repo when you want the Codex-native single-suite skill.
 
 ## Versioning
 
-This ARS-Codex package is version `3.24.7+codex.4`. The repo-root `VERSION` file,
+This ARS-Codex package is version `3.24.7+codex.5`. The repo-root `VERSION` file,
 `skills/academic-research-suite/SKILL.md` metadata version, and
 `skills/academic-research-suite/manifest.json` `adapter_version` track the
 full Codex package version. Since `3.22.0`, the base version follows the vendored
@@ -636,6 +636,12 @@ by reciprocal rank fusion (k=60) and keeps up to 100 unique paths. A second
 fusion (k=20) weights the overview at 75% and keywords at 25%. ARS reranks
 the top 100 unique candidates against the full idea. The reading list contains
 up to 30 papers.
+
+**SPECTER3 query backends.** The [local search command](skills/academic-research-suite/codex/local-literature-search.md#run-the-local-search)
+uses MLX on Apple Silicon and PyTorch on Linux. PyTorch prefers NVIDIA CUDA
+when available. Use `--backend torch --device cuda` to require a GPU or
+`--device cpu` for CPU inference. Both read the same precomputed vectors
+and local checkpoint. Retrieval does not download weights.
 
 **Only title and abstract embeddings are required.** With both optional
 fields available, semantic search uses 70% title + abstract, 20% tags and

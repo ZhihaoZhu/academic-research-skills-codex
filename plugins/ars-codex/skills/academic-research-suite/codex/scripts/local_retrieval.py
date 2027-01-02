@@ -6,7 +6,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
+import sys
 
 import numpy as np
 
@@ -27,27 +29,85 @@ def queries_from(plan):
     return overview.strip(), ", ".join(k.strip() for k in keywords)
 
 
-def encode(folder, queries):
-    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+def select_backend(backend, device):
+    if backend not in {"auto", "mlx", "torch"} or device not in {"auto", "cuda", "cpu"}:
+        raise ValueError("Expected backend auto/mlx/torch and device auto/cuda/cpu")
+    if backend == "mlx" and device != "auto":
+        raise ValueError("--device cuda/cpu requires PyTorch")
+    if backend == "auto":
+        if device == "auto" and sys.platform == "darwin" and platform.machine() == "arm64":
+            return "mlx"
+        return "torch"
+    return backend
+
+
+def torch_device(torch, device):
+    if device == "cpu":
+        return "cpu", torch.float32
+    if not torch.cuda.is_available():
+        if device == "cuda":
+            raise RuntimeError("CUDA unavailable. Check the NVIDIA driver and CUDA-enabled PyTorch installation.")
+        return "cpu", torch.float32
+    return "cuda", torch.bfloat16 if torch.cuda.is_bf16_supported(including_emulation=False) else torch.float16
+
+
+def encode_torch(folder, sequences, device):
+    import torch
+    from transformers import Qwen3Model
+
+    device, dtype = torch_device(torch, device)
+    print(f"SPECTER3 query encoder: PyTorch on {device} ({dtype})", file=sys.stderr)
+    model, info = Qwen3Model.from_pretrained(
+        str(folder), local_files_only=True, use_safetensors=True, dtype=dtype,
+        output_loading_info=True,
+    )
+    if any(info.get(k) for k in ("missing_keys", "unexpected_keys", "mismatched_keys", "error_msgs")):
+        raise ValueError("Local SPECTER3 weights do not match the Qwen3 encoder")
+    model.to(device).eval()
+    result = []
+    with torch.inference_mode():
+        for ids in sequences:
+            x = torch.tensor([ids], dtype=torch.long, device=device)
+            # Each sequence is unpadded. Pool its final token, never a language-model head.
+            h = model(input_ids=x, use_cache=False).last_hidden_state[0, -1].float()
+            result.append((h / torch.linalg.vector_norm(h)).cpu().numpy())
+    return np.stack(result)
+
+
+def encode_mlx(folder, sequences, config):
     import mlx.core as mx
     from mlx_lm.models.qwen3 import ModelArgs, Qwen3Model
-    from tokenizers import Tokenizer
 
-    tok = Tokenizer.from_file(str(folder / "tokenizer.json"))
-    tok.no_padding()
-    tok.no_truncation()
-    config = json.loads((folder / "config.json").read_bytes())
+    print("SPECTER3 query encoder: MLX", file=sys.stderr)
     model = Qwen3Model(ModelArgs.from_dict(config))
     model.load_weights(list(mx.load(str(folder / "model.safetensors")).items()), strict=True)
     model.eval()
     result = []
-    for query in queries:
-        ids = tok.encode(PREFIX + query).ids
-        if len(ids) > config["max_position_embeddings"]:
-            raise ValueError("Query exceeds the local encoder context")
+    for ids in sequences:
         h = model(mx.array([ids]))[0, -1].astype(mx.float32)
         result.append(np.array(h / mx.linalg.norm(h)))
     return np.stack(result)
+
+
+def encode(folder, queries, backend="auto", device="auto"):
+    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+    from tokenizers import Tokenizer
+
+    backend = select_backend(backend, device)
+    config = json.loads((folder / "config.json").read_bytes())
+    tok = Tokenizer.from_file(str(folder / "tokenizer.json"))
+    tok.no_padding()
+    tok.no_truncation()
+    sequences = [tok.encode(PREFIX + q).ids for q in queries]
+    if any(not ids or len(ids) > config["max_position_embeddings"] for ids in sequences):
+        raise ValueError("Empty input or query exceeds the local encoder context")
+    if backend == "torch":
+        vectors = encode_torch(folder, sequences, device)
+    else:
+        vectors = encode_mlx(folder, sequences, config)
+    if vectors.shape != (len(queries), config["hidden_size"]) or not np.isfinite(vectors).all():
+        raise ValueError("Invalid SPECTER3 query embeddings")
+    return vectors
 
 
 def tokens(text):
@@ -144,7 +204,7 @@ def merge(overview, keywords, keep):
     return sorted(pool, key=sort_key)[:keep]
 
 
-def retrieve(root, plan, depth=100, keep=100):
+def retrieve(root, plan, depth=100, keep=100, *, backend="auto", device="auto"):
     if min(depth, keep) < 1:
         raise ValueError("Both retrieval limits must be positive")
     queries = queries_from(plan)
@@ -165,7 +225,7 @@ def retrieve(root, plan, depth=100, keep=100):
     mapping = json.loads((folder / "paths.json").read_bytes())
     if not papers or papers.keys() != mapping.keys():
         raise ValueError("Incomplete or inconsistent SPECTER3 path coverage")
-    vectors = encode(folder / "model", queries)
+    vectors = encode(folder / "model", queries, backend=backend, device=device)
     semantic = cosine_scores(folder, [mapping[p] for p in papers], vectors)
     lexical = bm25(list(papers.values()), queries)
     a, b = hybrid_lists(list(papers), lexical, semantic, depth)
@@ -183,6 +243,11 @@ if __name__ == "__main__":
                         or Path.home() / "Documents" / "Obsidian Vault Local")
     parser.add_argument("--per-query", type=int, default=100)
     parser.add_argument("--keep", type=int, default=100)
+    parser.add_argument("--backend", choices=("auto", "mlx", "torch"), default="auto",
+                        help="Default: MLX on Apple Silicon, PyTorch elsewhere")
+    parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto",
+                        help="PyTorch device. Auto prefers available CUDA. Explicit cuda never falls back.")
     args = parser.parse_args()
-    result = retrieve(args.root.expanduser(), json.loads(args.plan.read_bytes()), args.per_query, args.keep)
+    result = retrieve(args.root.expanduser(), json.loads(args.plan.read_bytes()), args.per_query, args.keep,
+                      backend=args.backend, device=args.device)
     print(json.dumps(result, ensure_ascii=False))

@@ -4,6 +4,17 @@ All notable changes to the Codex package are documented here.
 
 ## Unreleased
 
+## [3.24.7+codex.5] - 2027-01-01
+
+### Linux and NVIDIA query encoding
+
+- Add offline PyTorch SPECTER3 query encoding with automatic CUDA selection
+  and an explicit CPU option. Keep MLX as the Apple Silicon default.
+- Share tokenization, query prefixes, final-token pooling semantics and FP32
+  normalization. Reuse existing vector files, field weights and rank fusion.
+- Document backend setup and add tests for device selection, strict CUDA mode
+  and an offline Qwen3 checkpoint.
+
 ## [3.24.7+codex.4] - 2027-01-01
 
 ### Optional tag and category embeddings

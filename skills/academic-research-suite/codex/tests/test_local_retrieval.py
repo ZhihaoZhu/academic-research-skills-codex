@@ -1,9 +1,10 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SCRIPT = Path(__file__).parents[1] / "scripts/local_retrieval.py"
 spec = importlib.util.spec_from_file_location("local_retrieval", SCRIPT)
@@ -18,6 +19,69 @@ np = search.np
 
 
 class RetrievalTests(unittest.TestCase):
+    def test_backend_auto_and_explicit_selection(self):
+        with patch.object(search.sys, "platform", "linux"), patch.object(search.platform, "machine", return_value="x86_64"):
+            self.assertEqual(search.select_backend("auto", "auto"), "torch")
+        with patch.object(search.sys, "platform", "darwin"), patch.object(search.platform, "machine", return_value="arm64"):
+            self.assertEqual(search.select_backend("auto", "auto"), "mlx")
+            self.assertEqual(search.select_backend("auto", "cpu"), "torch")
+            self.assertEqual(search.select_backend("torch", "auto"), "torch")
+        with self.assertRaisesRegex(ValueError, "requires PyTorch"):
+            search.select_backend("mlx", "cuda")
+
+    def test_cuda_and_cpu_precision_policy(self):
+        torch = Mock()
+        torch.cuda.is_available.return_value = True
+        torch.cuda.is_bf16_supported.return_value = True
+        self.assertEqual(search.torch_device(torch, "auto"), ("cuda", torch.bfloat16))
+        torch.cuda.is_bf16_supported.return_value = False
+        self.assertEqual(search.torch_device(torch, "cuda"), ("cuda", torch.float16))
+        self.assertEqual(search.torch_device(torch, "cpu"), ("cpu", torch.float32))
+        torch.cuda.is_available.return_value = False
+        self.assertEqual(search.torch_device(torch, "auto"), ("cpu", torch.float32))
+        with self.assertRaisesRegex(RuntimeError, "CUDA unavailable"):
+            search.torch_device(torch, "cuda")
+
+    def test_offline_torch_encoding_with_tiny_qwen(self):
+        # Optional integration test, no downloads or large assets.
+        try:
+            import torch
+            from tokenizers import Tokenizer, models, pre_tokenizers
+            from transformers import Qwen3Config, Qwen3Model
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ):
+            root = Path(tmp)
+            tok = Tokenizer(models.WordLevel({"[UNK]": 0, "Query": 1, "agent": 2, "value": 3}, unk_token="[UNK]"))
+            tok.pre_tokenizer = pre_tokenizers.Whitespace()
+            tok.enable_padding(length=64, pad_id=0, pad_token="[UNK]")
+            tok.enable_truncation(max_length=4)
+            tok.save(str(root / "tokenizer.json"))
+            config = Qwen3Config(vocab_size=4, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
+                                 num_attention_heads=2, num_key_value_heads=1, head_dim=8,
+                                 max_position_embeddings=128)
+            model = Qwen3Model(config).eval()
+            model.save_pretrained(root)
+            queries = ["agent", "agent value"]
+            tok.no_padding()
+            tok.no_truncation()
+            expected = []
+            with torch.inference_mode():
+                for q in queries:
+                    ids = torch.tensor([tok.encode(search.PREFIX + q).ids])
+                    h = model(input_ids=ids, use_cache=False).last_hidden_state[0, -1].float()
+                    expected.append(torch.nn.functional.normalize(h, dim=0).numpy())
+            result = search.encode(root, queries, backend="torch", device="cpu")
+            self.assertEqual(result.shape, (2, 16))
+            self.assertEqual(result.dtype, np.float32)
+            np.testing.assert_allclose(result, expected, atol=1e-6)
+            np.testing.assert_allclose(np.linalg.norm(result, axis=1), 1, atol=1e-6)
+            if torch.cuda.is_available():
+                gpu = search.encode(root, queries, backend="torch", device="cuda")
+                self.assertTrue((np.sum(gpu * result, axis=1) > 0.99).all())
+            with self.assertRaisesRegex(ValueError, "context"):
+                search.encode(root, ["agent " * 130], backend="torch", device="cpu")
+
     def test_two_queries(self):
         plan = {"overview": "Research question", "keywords": ["credit assignment", "curriculum"]}
         self.assertEqual(search.queries_from(plan), ("Research question", "credit assignment, curriculum"))
@@ -122,7 +186,8 @@ class RetrievalTests(unittest.TestCase):
                                        [[1, .1], [0, .9]])
             with patch.object(search, "encode", return_value=np.eye(2)) as encoder:
                 result = search.retrieve(root, plan, 1, 2)
-                encoder.assert_called_once_with(folder / "model", ("agent", "policy, value"))
+                encoder.assert_called_once_with(folder / "model", ("agent", "policy, value"),
+                                                backend="auto", device="auto")
             self.assertEqual((result["overview"], result["keywords"]), (["A"], ["B"]))
             self.assertEqual(result["finalists"], [rows[0], rows[2]])
             self.assertEqual(result["conflicting_titles"], ["A"])

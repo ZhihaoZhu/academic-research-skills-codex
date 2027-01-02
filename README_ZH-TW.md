@@ -46,7 +46,7 @@ skills/academic-research-suite/
 
 ## 版本控制
 
-此 ARS-Codex 套件版本為 `3.24.7+codex.4`。倉庫根目錄的 `VERSION` 檔案、
+此 ARS-Codex 套件版本為 `3.24.7+codex.5`。倉庫根目錄的 `VERSION` 檔案、
 `skills/academic-research-suite/SKILL.md` 的 metadata 版本，
 以及 `skills/academic-research-suite/manifest.json` 的 `adapter_version`
 均記錄完整套件版號。自 `3.22.0` 起，基礎版號跟隨上游，Codex 專屬修補版加上 `+codex.N`。舊有 `0.1.x` 紀錄保留原版號。

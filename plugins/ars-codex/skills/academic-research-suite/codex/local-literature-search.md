@@ -147,10 +147,31 @@ The 75/25 split weights ranks, with no reserved slots. For example, keyword-only
 
 ### Run the local search
 
-The ARS agent prepares the JSON plan above. On Apple Silicon use the ARS skill's `codex/scripts/local_retrieval.py` with a Python environment containing NumPy, MLX, mlx-lm and tokenizers. From the skill directory, pass the plan as a local JSON file.
+The ARS agent prepares the JSON plan above. Use the skill's `codex/scripts/local_retrieval.py` from the ARS skill directory. The query encoder is selected automatically. The existing CPU NumPy scoring, optional field handling, rank fusion and source preparation are shared across backends.
+
+| Machine | Default query backend | Explicit selection |
+|---|---|---|
+| Apple Silicon Mac | MLX | `--backend mlx` |
+| Linux with CUDA-enabled PyTorch and a visible NVIDIA GPU | PyTorch CUDA | `--backend torch --device cuda` |
+| Linux without CUDA or other CPU host | PyTorch CPU | `--backend torch --device cpu` |
+
+Use MLX, mlx-lm, NumPy and tokenizers on Apple Silicon. On Linux install the [PyTorch build for the host driver](https://pytorch.org/get-started/locally/) in an isolated environment, then install the query dependencies in the same environment. Use Python 3.12 and a PyTorch version supporting Qwen3 in Transformers 5. For NVIDIA runs:
 
 ```sh
-python3 codex/scripts/local_retrieval.py plan.json --per-query 100 --keep 100
+python -m pip install numpy 'transformers>=5.14.1,<6' tokenizers safetensors
+python -c 'import torch; assert torch.cuda.is_available(); print(torch.cuda.get_device_name(0))'
+python codex/scripts/local_retrieval.py plan.json --root "$ARS_LOCAL_LIBRARY_ROOT" \
+  --backend torch --device cuda --per-query 100 --keep 100 > shortlist.json
+```
+
+Set `ARS_LOCAL_LIBRARY_ROOT` to the absolute directory containing `paper_index.json`. For Git LFS checkouts run `git lfs pull` during setup. Provision the three encoder files in `model/` from the exact checkpoint revision used for the snapshot. Do this separately from read-only retrieval. For the standard SPECTER3-large snapshot the revision is the second slash-delimited component of `progress.json`'s signature. Use the snapshot owner's instructions if the signature format differs. No stored vectors need to be regenerated when switching backends.
+
+Both backends tokenize the same prefixed, unpadded queries, take the final token from the Qwen3 base encoder and normalize in FP32. CUDA uses BF16 on supported hardware and FP16 otherwise. CPU uses FP32 and needs more host memory. Small numerical differences can reorder close scores. The selected backend is printed to stderr. Use `--device cuda` when the GPU is required. It fails if CUDA is unavailable. Automatic selection uses CPU if PyTorch cannot see CUDA.
+
+For default device selection on a configured machine:
+
+```sh
+python3 codex/scripts/local_retrieval.py plan.json --per-query 100 --keep 100 > shortlist.json
 ```
 
 Use `--root` to select a vault. The script emits both ordered path lists, overlap and union counts, conflicting title flags, and the final indexed records as JSON. It reads no summaries and performs no LLM reranking. Keep the two rankings internal during normal reranking. If the user asks for a retrieval-only check, apply their limits (for example, `--per-query 25 --keep 20`), inspect the finalists’ indexed titles and abstracts in retrieval order and stop before section 3.
