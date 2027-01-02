@@ -87,21 +87,37 @@ def bm25(rows, queries):
     return scores
 
 
+def field_cosines(folder, key, mapping, vectors):
+    path = folder / (key + ".npy")
+    if not path.is_file():
+        raise ValueError(f"Missing required embedding array: {path.name}")
+    matrix = np.load(path, mmap_mode="r", allow_pickle=False)
+    ids = [record.get(key) for record in mapping]
+    if any(type(i) is not int or not 0 <= i < len(matrix) for i in ids):
+        raise ValueError(f"Invalid {key} vector mapping")
+    sims = np.empty((len(matrix), len(vectors)))
+    for start in range(0, len(matrix), 4096):
+        block = matrix[start:start + 4096].astype(np.float32)
+        block /= np.linalg.norm(block, axis=1, keepdims=True)
+        sims[start:start + len(block)] = block @ vectors.T
+    if not np.isfinite(sims).all():
+        raise ValueError(f"Invalid {key} similarity")
+    return sims[ids].T
+
+
 def cosine_scores(folder, mapping, vectors):
-    scores = np.zeros((len(vectors), len(mapping)))
-    for key, weight in FIELDS.items():
-        matrix = np.load(folder / (key + ".npy"), mmap_mode="r", allow_pickle=False)
-        ids = [record[key] for record in mapping]
-        if any(type(i) is not int or not 0 <= i < len(matrix) for i in ids):
-            raise ValueError(f"Invalid {key} vector mapping")
-        sims = np.empty((len(matrix), len(vectors)))
-        for start in range(0, len(matrix), 4096):
-            block = matrix[start:start + 4096].astype(np.float32)
-            block /= np.linalg.norm(block, axis=1, keepdims=True)
-            sims[start:start + len(block)] = block @ vectors.T
-        if not np.isfinite(sims).all():
-            raise ValueError(f"Invalid {key} similarity")
-        scores += weight * sims[ids].T
+    """Use the full title/abstract cosine unless both optional fields are available."""
+    scores = field_cosines(folder, "paper", mapping, vectors)
+    optional = ("tags", "category")
+    if not all((folder / (key + ".npy")).is_file() for key in optional):
+        return scores
+
+    complete = [i for i, row in enumerate(mapping) if all(row.get(k) is not None for k in optional)]
+    if complete:
+        rows = [mapping[i] for i in complete]
+        scores[:, complete] *= FIELDS["paper"]
+        for key in optional:
+            scores[:, complete] += FIELDS[key] * field_cosines(folder, key, rows, vectors)
     return scores
 
 

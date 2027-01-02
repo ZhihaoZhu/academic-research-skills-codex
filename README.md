@@ -65,7 +65,7 @@ Use this repo when you want the Codex-native single-suite skill.
 
 ## Versioning
 
-This ARS-Codex package is version `3.24.7+codex.3`. The repo-root `VERSION` file,
+This ARS-Codex package is version `3.24.7+codex.4`. The repo-root `VERSION` file,
 `skills/academic-research-suite/SKILL.md` metadata version, and
 `skills/academic-research-suite/manifest.json` `adapter_version` track the
 full Codex package version. Since `3.22.0`, the base version follows the vendored
@@ -634,10 +634,23 @@ ARS searches twice, once with a compact overview and once with 2–4 core
 keywords combined. Each search fuses BM25 (20%) and SPECTER3-large (80%)
 by reciprocal rank fusion (k=60) and keeps up to 100 unique paths. A second
 fusion (k=20) weights the overview at 75% and keywords at 25%. ARS reranks
-the top 100 unique candidates against the full idea using Markdown summaries.
-The reading list contains up to 30 papers. The skill
-assumes ready-to-use indexes and paper vectors. Source verification remains
-a separate step.
+the top 100 unique candidates against the full idea. The reading list contains
+up to 30 papers.
+
+**Only title and abstract embeddings are required.** With both optional
+fields available, semantic search uses 70% title + abstract, 20% tags and
+10% category. If either embedding is missing, the affected papers use
+100% title + abstract. This also works when either optional array is absent
+from the whole snapshot. BM25 and rank fusion stay unchanged.
+
+**Summary notes are optional.** The local index and matching SPECTER3-large
+snapshot (including the query encoder) suffice for candidate retrieval.
+For detailed reading, ARS uses a verified note or downloads the original
+public paper and extracts its text into the private project. It checks the
+title and PDF integrity, and searches for verified alternatives when a link
+is missing or inaccessible. Remaining gaps are labeled abstract-only or
+unranked. See [source preparation](skills/academic-research-suite/codex/local-literature-search.md#3-resolve-reading-material-after-shortlisting)
+for the command, dependency setup and offline mode.
 
 Updates sync selected upstream ARS content into `skills/academic-research-suite/ars/`.
 Do not mirror the Claude Code repo blindly; exclude Claude/plugin loader files

@@ -4,6 +4,24 @@ All notable changes to the Codex package are documented here.
 
 ## Unreleased
 
+## [3.24.7+codex.4] - 2027-01-01
+
+### Optional tag and category embeddings
+
+- Give title and abstract 100% of the SPECTER3 score when either optional
+  array or per-paper mapping is missing. Keep the original field weights
+  for complete papers and preserve BM25 and both fusion steps.
+
+### Read original papers when summary notes are missing
+
+- Resolve public PDFs for shortlisted papers without usable notes. Preserve
+  the original filepath, verify title and structure, and keep reusable
+  paper text and provenance outside the library. When a direct link is
+  missing or fails, try exact title matches in the official ICLR, NeurIPS
+  and ECCV proceedings before looking for other verified copies.
+- Support offline reuse and explicitly mark unresolved evidence. Retrieval-only
+  searches keep their existing offline behavior.
+
 ## [3.24.7+codex.3] - 2027-01-01
 
 ### Hybrid checkpoints

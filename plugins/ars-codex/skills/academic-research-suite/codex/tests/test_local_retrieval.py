@@ -47,6 +47,62 @@ class RetrievalTests(unittest.TestCase):
         dense = np.array([[5, 1, 2, 3, 4, 6], [1, 2, 3, 4, 6, 5]])
         self.assertEqual(search.hybrid_lists(paths, bm, dense, 1), [["a"], ["e"]])
 
+    def test_missing_either_array_ignores_both_optional_fields(self):
+        for remaining in (None, "tags", "category"):
+            with self.subTest(remaining=remaining), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                np.save(folder / "paper.npy", [[3, 4], [-1, 0]])
+                if remaining:
+                    # The unused sibling should never be opened.
+                    (folder / (remaining + ".npy")).write_bytes(b"unused")
+                rows = [dict(paper=1, tags=0, category=0), dict(paper=0)]
+                np.testing.assert_allclose(search.cosine_scores(folder, rows, np.eye(2)),
+                                           [[-1, .6], [0, .8]])
+
+    def test_mixed_mapping_uses_full_cosine_for_incomplete_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            np.save(folder / "paper.npy", np.eye(2))
+            np.save(folder / "tags.npy", [[0, 1]])
+            np.save(folder / "category.npy", [[-1, 0]])
+            rows = [dict(paper=0, tags=0, category=0), dict(paper=0, tags=0),
+                    dict(paper=1, category=0), dict(paper=0, tags=None, category=0),
+                    dict(paper=1, tags=0, category=None), dict(paper=0)]
+            np.testing.assert_allclose(search.cosine_scores(folder, rows, np.eye(2)),
+                                       [[.6, 1, 0, 1, 0, 1], [.2, 0, 1, 0, 1, 0]])
+
+    def test_required_paper_array_and_mapping_are_still_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with self.assertRaisesRegex(ValueError, "paper.npy"):
+                search.cosine_scores(folder, [{"paper": 0}], np.eye(2))
+            np.save(folder / "paper.npy", np.eye(2))
+            for row in ({}, {"paper": None}, {"paper": -1}, {"paper": 2}, {"paper": True}):
+                with self.subTest(row=row), self.assertRaisesRegex(ValueError, "Invalid paper"):
+                    search.cosine_scores(folder, [row], np.eye(2))
+
+    def test_paper_only_retrieval_preserves_bm25_and_query_fusion(self):
+        plan = {"overview": "agent", "keywords": ["policy", "value"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "pipeline_artifacts/specter3-large"
+            folder.mkdir(parents=True)
+            rows = [dict(title="one", filepath="A", tags=["policy"]),
+                    dict(title="two", filepath="B", category="agent")]
+            (root / "paper_index.json").write_text(json.dumps({"papers": rows}))
+            (folder / "progress.json").write_text('{"verified":true}')
+            (folder / "paths.json").write_text('{"A":{"paper":1},"B":{"paper":0}}')
+            np.save(folder / "paper.npy", np.eye(2))
+            lexical = search.bm25(rows, search.queries_from(plan))
+            self.assertGreater(lexical[0, 1], 0)
+            self.assertGreater(lexical[1, 0], 0)
+            with patch.object(search, "encode", return_value=np.eye(2)) as encoder:
+                result = search.retrieve(root, plan, 2, 2)
+                encoder.assert_called_once()
+            self.assertEqual(result["overview"], ["B", "A"])
+            self.assertEqual(result["keywords"], ["A", "B"])
+            self.assertEqual(result["finalists"], rows[::-1])
+
     def test_end_to_end_without_gpu_or_notes(self):
         plan = {"overview": "agent", "keywords": ["policy", "value"]}
         with tempfile.TemporaryDirectory() as tmp:

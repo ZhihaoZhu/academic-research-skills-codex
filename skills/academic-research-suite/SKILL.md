@@ -14,7 +14,7 @@ description: >
   /ars-unmark-read, /ars-cache-invalidate, /ars-rebuttal-audit, /ars-full.
   Prompts, references, templates, and contracts live under ars/.
 metadata:
-  version: "3.24.7+codex.3"
+  version: "3.24.7+codex.4"
   upstream_suite: "academic-research-skills"
   codex_adapter: true
 allowed-tools: Read, Glob, Grep, WebSearch, Bash(uv *), Bash(python *), Bash(python3 *)
@@ -27,7 +27,7 @@ This is a Codex adapter for the ARS suite. The vendored ARS content lives under
 
 ## Versioning
 
-This Codex package is version `3.24.7+codex.3`. The repo-root `VERSION`, this
+This Codex package is version `3.24.7+codex.4`. The repo-root `VERSION`, this
 `SKILL.md` metadata version, and `manifest.json` `adapter_version` must match.
 The base version matches the vendored ARS suite. A `+codex.N` suffix identifies a Codex-specific build.
 The exact upstream version, tag, and commit are recorded in `manifest.json`;
@@ -65,17 +65,26 @@ external discovery requirements and source verification checks in place.
 
 Generate exactly two queries from the research idea. Write a compact overview
 and combine 2–4 core keywords or phrases into one query. Run each through both
-BM25 and SPECTER3-large. Within each method, weight title + abstract at 70%,
-tags at 20% and category at 10%. Load the encoder offline and read-only from
+BM25 and SPECTER3-large. Use 70% title + abstract, 20% tags and 10% category
+for BM25 and for complete embeddings. If either optional embedding is missing,
+use 100% title + abstract for that paper's semantic score. A missing tags or
+category array applies this fallback to every paper. Keep BM25 unchanged.
+Load the encoder offline and read-only from
 `pipeline_artifacts/specter3-large/model/` under the vault root. Encode each
-query once and reuse its vector for all three fields. For each query, fuse
+query once and reuse its vector across available fields. For each query, fuse
 BM25 (20%) and SPECTER3-large (80%) ranks with RRF (k=60), taking up to 100
 unique paths. Merge by exact filepath with weighted RRF (k=20, 75% overview,
 25% keywords) and keep the top 100. Use the original full idea for reranking.
 For local reranking, default to GPT-6.3 Astra (`gpt-6.3-astra`)
 with medium reasoning effort and 5 papers per batch.
-Validate paths before reading summaries under `Paper_summary/`.
-Use the abstract-only fallback for unsafe or unavailable notes. Return up to
+Markdown summaries are optional. After shortlisting, follow section 3 of
+the protocol and run `codex/scripts/prepare_paper_sources.py`. For an explicit
+request to read or summarize known indexed papers, apply section 3 directly
+to those records without expanding the search. Prefer verified notes. For missing or unusable notes, resolve, download and read the original
+paper for reranking, detailed comparisons and summaries. Look up unresolved
+public titles within scope. Preserve the filepath ID and label abstract-only
+evidence if retrieval fails. Skip downloads on retrieval-only requests and
+honor offline limits. Never rewrite the vault automatically. Return up to
 30 papers with an unrounded weighted relevance score ≥ 0.5 out of 4. Assume the
 indexes and paper embeddings are ready. Do not run library maintenance or
 legacy scanning tools. A local result alone establishes neither claim support
